@@ -1,0 +1,86 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_filebrowser",
+  "name": "File Browser",
+  "description": "Web-based file manager — browse, upload, download, and organize files on your device",
+  "poweredBy": "FileBrowser",
+  "category": "utility",
+  "icon": "IconFolderOpen",
+  "order": 21,
+  "sourceRepo": "https://github.com/filebrowser/filebrowser",
+  "image": "filebrowser/filebrowser:v2",
+  "command": "--root /srv --database /db/.filebrowser.db",
+  "role": "app",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 80,
+      "protocol": "tcp",
+      "host": 8410
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/filebrowser/files",
+      "target": "/srv",
+      "mode": null
+    },
+    {
+      "source": "${storage}/filebrowser/db",
+      "target": "/db",
+      "mode": null
+    },
+    {
+      "source": "${storage}/books",
+      "target": "/srv/books",
+      "mode": null
+    },
+    {
+      "source": "${storage}/maps",
+      "target": "/srv/maps",
+      "mode": null
+    },
+    {
+      "source": "${storage}/media",
+      "target": "/srv/media",
+      "mode": null
+    },
+    {
+      "source": "${storage}/kb_uploads",
+      "target": "/srv/kb_uploads",
+      "mode": null
+    },
+    {
+      "source": "${storage}/zim",
+      "target": "/srv/zim",
+      "mode": null
+    }
+  ],
+  "env": [
+    {
+      "name": "FB_USERNAME",
+      "value": "admin"
+    },
+    {
+      "name": "FB_PASSWORD",
+      "value": "$2a$10$Dvu3XTiLxvPTzvdOKu6y6.AmadN6Zt0ddLwK.8MQ.RCIQWunWBQXa"
+    }
+  ],
+  "ui": {
+    "port": 8410,
+    "https": false
+  },
+  "requirements": null,
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {
+      "User": "root"
+    }
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

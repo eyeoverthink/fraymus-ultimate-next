@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraymus.local/schemas/tool-spec.schema.json",
+  "title": "Fraymus tool (fraymus-tool/1)",
+  "description": "One action an agent can take. Covers the admin's built-in tools (web_search, run_shell and the rest) and MCP tools (mcp__server__tool).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "name", "description", "source", "input", "risk", "readOnly", "sandbox"],
+  "properties": {
+    "schema": { "const": "fraymus-tool/1" },
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(__[a-z0-9_.-]+__[a-z0-9_.-]+)?$" },
+    "description": { "type": "string", "minLength": 1 },
+    "source": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "builtin" } } },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "server", "tool"],
+          "properties": { "kind": { "const": "mcp" }, "server": { "type": "string" }, "tool": { "type": "string" } }
+        }
+      ]
+    },
+    "input": { "type": "object", "description": "JSON Schema for the tool's arguments." },
+    "risk": { "enum": ["low", "high"], "description": "High-risk calls wait for an approval." },
+    "readOnly": { "type": "boolean" },
+    "sandbox": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["network", "timeoutSeconds"],
+          "properties": {
+            "network": { "enum": ["none", "agent", "bridge"] },
+            "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 3600 }
+          }
+        }
+      ]
+    },
+    "fills": {
+      "description": "Fields this tool can get filled by calling another tool first (the admin's AGENT_AUTOCHAIN).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "fromTool"],
+        "properties": { "field": { "type": "string" }, "fromTool": { "type": "string" } }
+      }
+    }
+  }
+}

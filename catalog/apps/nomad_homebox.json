@@ -1,0 +1,45 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_homebox",
+  "name": "Homebox",
+  "description": "Home inventory and asset management — track everything you own",
+  "poweredBy": "Homebox",
+  "category": "productivity",
+  "icon": "IconBox",
+  "order": 25,
+  "sourceRepo": "https://github.com/sysadminsmedia/homebox",
+  "image": "ghcr.io/sysadminsmedia/homebox:0.26.2",
+  "command": null,
+  "role": "app",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 7745,
+      "protocol": "tcp",
+      "host": 8470
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/homebox",
+      "target": "/data",
+      "mode": null
+    }
+  ],
+  "env": [],
+  "ui": {
+    "port": 8470,
+    "https": false
+  },
+  "requirements": null,
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

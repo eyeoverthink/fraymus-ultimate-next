@@ -1,0 +1,44 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_ollama",
+  "name": "AI Assistant",
+  "description": "Local AI chat that runs entirely on your hardware - no internet required",
+  "poweredBy": "Ollama",
+  "category": "ai",
+  "icon": "IconWand",
+  "order": 3,
+  "sourceRepo": "https://github.com/ollama/ollama",
+  "image": "ollama/ollama:0.33.3",
+  "command": "serve",
+  "role": "app",
+  "dependsOn": "nomad_qdrant",
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 11434,
+      "protocol": "tcp",
+      "host": 11434
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/ollama",
+      "target": "/root/.ollama",
+      "mode": null
+    }
+  ],
+  "env": [],
+  "ui": {
+    "path": "/chat"
+  },
+  "requirements": null,
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_calibreweb",
+  "name": "Calibre Web",
+  "description": "Web-based e-book reader and library manager for your Calibre collection",
+  "poweredBy": "Calibre-Web",
+  "category": "media",
+  "icon": "IconBook",
+  "order": 22,
+  "sourceRepo": "https://github.com/janeczku/calibre-web",
+  "image": "linuxserver/calibre-web:0.6.26-ls386",
+  "command": null,
+  "role": "app",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 8083,
+      "protocol": "tcp",
+      "host": 8420
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/calibreweb/config",
+      "target": "/config",
+      "mode": null
+    },
+    {
+      "source": "${storage}/books",
+      "target": "/books",
+      "mode": null
+    }
+  ],
+  "env": [
+    {
+      "name": "PUID",
+      "value": "1000"
+    },
+    {
+      "name": "PGID",
+      "value": "1000"
+    }
+  ],
+  "ui": {
+    "port": 8420,
+    "https": false
+  },
+  "requirements": {
+    "minMemoryMB": 512,
+    "minDiskMB": 5120
+  },
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

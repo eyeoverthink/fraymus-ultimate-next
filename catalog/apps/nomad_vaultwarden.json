@@ -1,0 +1,57 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_vaultwarden",
+  "name": "Vaultwarden",
+  "description": "Lightweight Bitwarden-compatible password manager server — secure your credentials offline",
+  "poweredBy": "Vaultwarden",
+  "category": "security",
+  "icon": "IconShieldLock",
+  "order": 26,
+  "sourceRepo": "https://github.com/dani-garcia/vaultwarden",
+  "image": "vaultwarden/server:1.36.0",
+  "command": null,
+  "role": "app",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 80,
+      "protocol": "tcp",
+      "host": 8480
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/vaultwarden",
+      "target": "/data",
+      "mode": null
+    }
+  ],
+  "env": [
+    {
+      "name": "WEBSOCKET_ENABLED",
+      "value": "true"
+    },
+    {
+      "name": "ROCKET_TLS",
+      "value": "{certs=\"/data/cert.pem\",key=\"/data/key.pem\"}"
+    }
+  ],
+  "ui": {
+    "port": 8480,
+    "https": true
+  },
+  "requirements": {
+    "minMemoryMB": 256,
+    "minDiskMB": 512
+  },
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

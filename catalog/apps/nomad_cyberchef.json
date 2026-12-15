@@ -1,0 +1,39 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_cyberchef",
+  "name": "Data Tools",
+  "description": "Swiss Army knife for data encoding, encryption, and analysis",
+  "poweredBy": "CyberChef",
+  "category": "utility",
+  "icon": "IconChefHat",
+  "order": 11,
+  "sourceRepo": "https://github.com/gchq/CyberChef",
+  "image": "ghcr.io/gchq/cyberchef:10.24.0",
+  "command": null,
+  "role": "app",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 80,
+      "protocol": "tcp",
+      "host": 8100
+    }
+  ],
+  "volumes": [],
+  "env": [],
+  "ui": {
+    "port": 8100,
+    "https": false
+  },
+  "requirements": null,
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_stirling_pdf",
+  "name": "Stirling PDF",
+  "description": "Locally-hosted PDF manipulation tool — merge, split, compress, convert, and more",
+  "poweredBy": "Stirling-Tools",
+  "category": "productivity",
+  "icon": "IconFileDescription",
+  "order": 20,
+  "sourceRepo": "https://github.com/Stirling-Tools/Stirling-PDF",
+  "image": "ghcr.io/stirling-tools/s-pdf:2.13.1",
+  "command": null,
+  "role": "app",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 8080,
+      "protocol": "tcp",
+      "host": 8400
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/stirling-pdf/configs",
+      "target": "/configs",
+      "mode": null
+    },
+    {
+      "source": "${storage}/stirling-pdf/logs",
+      "target": "/logs",
+      "mode": null
+    }
+  ],
+  "env": [
+    {
+      "name": "SECURITY_ENABLELOGIN",
+      "value": "false"
+    },
+    {
+      "name": "LANGS",
+      "value": "en_GB"
+    }
+  ],
+  "ui": {
+    "port": 8400,
+    "https": false
+  },
+  "requirements": null,
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

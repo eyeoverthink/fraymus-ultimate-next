@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraymus.local/schemas/app-manifest.schema.json",
+  "title": "Fraymus app manifest (fraymus-app/1)",
+  "description": "One installable program: what to run, how to wire it, and how to show it. Replaces a row in Fraymus Ultimate's services table.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "name", "image", "role", "restart", "ports", "volumes", "env", "ui", "dependsOn", "requirements", "dockerExtra"],
+  "properties": {
+    "schema": { "const": "fraymus-app/1" },
+    "id": {
+      "description": "Also the container name and its name on the app network.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]{1,62}$"
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "description": { "type": ["string", "null"], "maxLength": 500 },
+    "poweredBy": { "type": ["string", "null"], "maxLength": 80 },
+    "category": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9-]*$" },
+    "icon": { "type": ["string", "null"], "pattern": "^Icon[A-Za-z0-9]+$" },
+    "order": { "type": ["integer", "null"], "minimum": 0 },
+    "sourceRepo": { "type": ["string", "null"], "pattern": "^https://" },
+    "image": {
+      "description": "Image reference with a tag or digest. A bare name with no tag is refused so installs stay reproducible.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._/-]*(:[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]{64})?$",
+      "anyOf": [{ "pattern": ":[A-Za-z0-9._-]+(@sha256:[a-f0-9]{64})?$" }, { "pattern": "@sha256:[a-f0-9]{64}$" }]
+    },
+    "command": { "type": ["string", "null"] },
+    "role": { "enum": ["app", "dependency"], "description": "A dependency is installed for other apps and is not shown as a tile." },
+    "dependsOn": { "type": ["string", "null"], "pattern": "^[a-z0-9][a-z0-9_.-]{1,62}$" },
+    "restart": { "enum": ["no", "always", "unless-stopped", "on-failure"] },
+    "ports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["container", "protocol", "host"],
+        "properties": {
+          "container": { "type": "integer", "minimum": 1, "maximum": 65535 },
+          "protocol": { "enum": ["tcp", "udp"] },
+          "host": { "type": ["integer", "null"], "minimum": 1, "maximum": 65535, "description": "null means exposed on the app network only, not published on the host." }
+        }
+      }
+    },
+    "volumes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "target", "mode"],
+        "properties": {
+          "source": {
+            "description": "Host path. ${storage} stands for the box's storage root and is filled in at install time.",
+            "type": "string",
+            "pattern": "^(\\$\\{storage\\}(/[^:]*)?|/[^:]*)$"
+          },
+          "target": { "type": "string", "pattern": "^/[^:]*$" },
+          "mode": { "type": ["string", "null"], "pattern": "^[a-z,]+$" }
+        }
+      }
+    },
+    "env": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "value"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+          "value": { "type": "string" }
+        }
+      }
+    },
+    "ui": {
+      "description": "Where the app opens: a host port (optionally https) or a path in the main app.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["port", "https"],
+          "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 65535 }, "https": { "type": "boolean" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path"],
+          "properties": { "path": { "type": "string", "pattern": "^/" } }
+        }
+      ]
+    },
+    "requirements": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["minMemoryMB", "minDiskMB"],
+          "properties": { "minMemoryMB": { "type": "integer", "minimum": 0 }, "minDiskMB": { "type": "integer", "minimum": 0 } }
+        }
+      ]
+    },
+    "dockerExtra": {
+      "description": "Docker create settings this schema does not model yet, kept so nothing is lost. Split into HostConfig and top-level keys.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hostConfig", "container"],
+      "properties": { "hostConfig": { "type": "object" }, "container": { "type": "object" } }
+    },
+    "origin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repo", "commit", "path"],
+      "properties": {
+        "repo": { "type": "string" },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "path": { "type": "string" }
+      }
+    }
+  }
+}

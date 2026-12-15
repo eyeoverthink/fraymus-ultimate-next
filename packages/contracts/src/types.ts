@@ -1,0 +1,169 @@
+// Shared contracts for Fraymus Ultimate Next. Each type matches a JSON Schema in ../schemas.
+// The schemas are the source of truth; these types exist so TypeScript code gets the same shape.
+
+export type AppRole = 'app' | 'dependency';
+export type RestartPolicy = 'no' | 'always' | 'unless-stopped' | 'on-failure';
+
+export interface AppPort {
+  container: number;
+  protocol: 'tcp' | 'udp';
+  /** null: exposed on the app network only, not published on the host. */
+  host: number | null;
+}
+
+export interface AppVolume {
+  /** Host path. `${storage}` is the box's storage root, filled in at install time. */
+  source: string;
+  target: string;
+  /** Bind options after the second colon, such as "ro". */
+  mode: string | null;
+}
+
+export interface AppEnv {
+  name: string;
+  value: string;
+}
+
+export type AppUi = null | { port: number; https: boolean } | { path: string };
+
+export interface AppRequirements {
+  minMemoryMB: number;
+  minDiskMB: number;
+}
+
+export interface AppOrigin {
+  repo: string;
+  commit: string;
+  path: string;
+}
+
+/** fraymus-app/1: one installable program. */
+export interface AppManifest {
+  schema: 'fraymus-app/1';
+  id: string;
+  name: string;
+  description?: string | null;
+  poweredBy?: string | null;
+  category?: string | null;
+  icon?: string | null;
+  order?: number | null;
+  sourceRepo?: string | null;
+  image: string;
+  command?: string | null;
+  role: AppRole;
+  dependsOn: string | null;
+  restart: RestartPolicy;
+  ports: AppPort[];
+  volumes: AppVolume[];
+  env: AppEnv[];
+  ui: AppUi;
+  requirements: AppRequirements | null;
+  dockerExtra: { hostConfig: Record<string, unknown>; container: Record<string, unknown> };
+  origin?: AppOrigin;
+}
+
+/** fraymus-tool/1: one action an agent can take. */
+export interface ToolSpec {
+  schema: 'fraymus-tool/1';
+  name: string;
+  description: string;
+  source: { kind: 'builtin' } | { kind: 'mcp'; server: string; tool: string };
+  input: Record<string, unknown>;
+  risk: 'low' | 'high';
+  readOnly: boolean;
+  sandbox: null | { network: 'none' | 'agent' | 'bridge'; timeoutSeconds: number };
+  fills?: { field: string; fromTool: string }[];
+}
+
+/** fraymus-skill/1: a versioned, hash-pinned skill. */
+export interface SkillSpec {
+  schema: 'fraymus-skill/1';
+  id: string;
+  version: string;
+  title: string;
+  description?: string;
+  entry: string;
+  sha256: string;
+  tools: string[];
+  exam: { status: 'untested' | 'PASS' | 'FAIL'; reportSha256?: string; signature?: string; keyId?: string };
+}
+
+export type ProviderCapability = 'text' | 'image' | 'video' | 'audio' | 'speech' | 'transcribe' | 'embed' | 'vision';
+
+/** fraymus-provider/1: a model source behind the gateway. */
+export interface ModelProvider {
+  schema: 'fraymus-provider/1';
+  id: string;
+  name: string;
+  version: string;
+  kind: 'local' | 'online';
+  capabilities: ProviderCapability[];
+  description?: string;
+  entry: string;
+  settings: {
+    key: string;
+    label: string;
+    type: 'text' | 'url' | 'secret' | 'number' | 'boolean';
+    required?: boolean;
+    default?: unknown;
+    help?: string;
+  }[];
+  network: 'loopback' | 'lan' | 'internet';
+}
+
+/** fraymus-content/1: one piece of offline content. */
+export interface ContentSource {
+  schema: 'fraymus-content/1';
+  id: string;
+  kind: 'zim' | 'pmtiles' | 'kolibri-channel' | 'documents' | 'model';
+  title: string;
+  language?: string;
+  url: string;
+  sha256?: string;
+  sizeBytes: number | null;
+  license: string;
+  servedBy?: string;
+}
+
+export type ReceiptType =
+  | 'AGENT_TURN'
+  | 'TOOL_CALL'
+  | 'TOOL_RESULT'
+  | 'MODEL_RECEIPT'
+  | 'HELD'
+  | 'CHECKPOINT'
+  | 'INTENT'
+  | 'APPROVAL'
+  | 'INSTALL'
+  | 'UNINSTALL'
+  | 'UPDATE';
+
+/** fraymus-receipt/1: one signed record on the proof chain (Scott OS TimelineRecord shape). */
+export interface Receipt {
+  seq: number;
+  type: ReceiptType;
+  what: string;
+  who: string;
+  at: string;
+  prevHash: string;
+  hash: string;
+  signature: string;
+  keyId: string;
+}
+
+/** fraymus-approval/1: a high-risk action waiting on the owner. */
+export interface Approval {
+  schema: 'fraymus-approval/1';
+  id: string;
+  tool: string;
+  summary: string;
+  argsSha256?: string;
+  risk: 'low' | 'high';
+  requestedBy: string;
+  requestedAt: string;
+  expiresAt: string;
+  status: 'pending' | 'approved' | 'denied' | 'expired';
+  decidedBy?: string;
+  decidedAt?: string;
+  receiptHash?: string;
+}

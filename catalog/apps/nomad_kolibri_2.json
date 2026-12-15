@@ -1,0 +1,55 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_kolibri_2",
+  "name": "Education Platform (Gen 2)",
+  "description": "Interactive learning platform with video courses and exercises",
+  "poweredBy": "Kolibri",
+  "category": "education",
+  "icon": "IconSchool",
+  "order": 2,
+  "sourceRepo": "https://github.com/learningequality/kolibri",
+  "image": "learningequality/kolibri:0.19.4",
+  "command": null,
+  "role": "app",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 8080,
+      "protocol": "tcp",
+      "host": 8310
+    },
+    {
+      "container": 8311,
+      "protocol": "tcp",
+      "host": 8311
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/kolibri-gen2",
+      "target": "/kolibri",
+      "mode": null
+    }
+  ],
+  "env": [
+    {
+      "name": "KOLIBRI_ZIP_CONTENT_PORT",
+      "value": "8311"
+    }
+  ],
+  "ui": {
+    "port": 8310,
+    "https": false
+  },
+  "requirements": null,
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

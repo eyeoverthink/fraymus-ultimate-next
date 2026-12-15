@@ -1,0 +1,48 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_agent_factory",
+  "name": "Agent Factory",
+  "description": "Wizard that builds a ready-to-run agent workspace and downloads it as a zip",
+  "poweredBy": null,
+  "category": "ai",
+  "icon": "IconRobot",
+  "order": 29,
+  "sourceRepo": "https://github.com/eyeoverthink/agent-factory",
+  "image": "ghcr.io/eyeoverthink/agent-factory:0.1.0",
+  "command": null,
+  "role": "app",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 8080,
+      "protocol": "tcp",
+      "host": 8510
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/agent-factory",
+      "target": "/data",
+      "mode": null
+    }
+  ],
+  "env": [],
+  "ui": {
+    "port": 8510,
+    "https": false
+  },
+  "requirements": {
+    "minMemoryMB": 256,
+    "minDiskMB": 512
+  },
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

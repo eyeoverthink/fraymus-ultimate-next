@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraymus.local/schemas/model-provider.schema.json",
+  "title": "Fraymus model provider (fraymus-provider/1)",
+  "description": "A model source behind the one gateway. Same fields as an ai-creation-studio plugin.json, plus where calls may go.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "name", "version", "kind", "capabilities", "entry", "settings", "network"],
+  "properties": {
+    "schema": { "const": "fraymus-provider/1" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "kind": { "enum": ["local", "online"] },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["text", "image", "video", "audio", "speech", "transcribe", "embed", "vision"] }
+    },
+    "description": { "type": "string" },
+    "entry": { "type": "string", "pattern": "\\.m?js$" },
+    "settings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "label", "type"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9]*$" },
+          "label": { "type": "string" },
+          "type": { "enum": ["text", "url", "secret", "number", "boolean"] },
+          "required": { "type": "boolean" },
+          "default": {},
+          "help": { "type": "string" }
+        }
+      }
+    },
+    "network": {
+      "enum": ["loopback", "lan", "internet"],
+      "description": "Where this provider's calls may go. A local-only route never uses a provider marked internet."
+    }
+  }
+}

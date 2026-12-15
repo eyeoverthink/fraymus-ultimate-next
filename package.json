@@ -13,5 +13,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check": "npm run typecheck && npm test",
     "import:nomad": "node packages/import-nomad/src/cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "ajv": "^8.20.0",
+    "typescript": "^5.8.3"
   }
 }

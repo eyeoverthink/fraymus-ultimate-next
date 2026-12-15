@@ -1,0 +1,50 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { CONTRACTS, validate, type ContractName } from '../src/index.ts';
+
+const valid = JSON.parse(readFileSync(new URL('../fixtures/valid.json', import.meta.url), 'utf8')) as Record<ContractName, Record<string, unknown>>;
+const names = Object.keys(CONTRACTS) as ContractName[];
+
+/** Copy of a valid example with one change applied. */
+function with_(name: ContractName, change: (v: any) => void) {
+  const v = structuredClone(valid[name]);
+  change(v);
+  return v;
+}
+
+test('every contract has a valid example, and it passes', () => {
+  assert.deepEqual(Object.keys(valid).sort(), [...names].sort());
+  for (const name of names) {
+    const r = validate(name, valid[name]);
+    assert.ok(r.ok, `${name}: ${r.errors.join('; ')}`);
+  }
+});
+
+const refused: [ContractName, string, (v: any) => void][] = [
+  ['app', 'an image with no tag or digest', (v) => { v.image = 'ghcr.io/eyeoverthink/agent-factory'; }],
+  ['app', 'a host port above 65535', (v) => { v.ports[0].host = 70000; }],
+  ['app', 'a relative volume source', (v) => { v.volumes[0].source = 'data'; }],
+  ['app', 'an unknown field', (v) => { v.privileged = true; }],
+  ['app', 'a ui that is neither port nor path', (v) => { v.ui = { url: 'http://x' }; }],
+  ['app', 'a missing dockerExtra', (v) => { delete v.dockerExtra; }],
+  ['tool', 'an unknown risk level', (v) => { v.risk = 'medium'; }],
+  ['tool', 'an MCP source with no server', (v) => { v.source = { kind: 'mcp', tool: 'status' }; }],
+  ['skill', 'a PASS with no signature', (v) => { v.exam = { status: 'PASS' }; }],
+  ['skill', 'a short hash', (v) => { v.sha256 = 'abc'; }],
+  ['provider', 'an unknown capability', (v) => { v.capabilities = ['telepathy']; }],
+  ['provider', 'no network class', (v) => { delete v.network; }],
+  ['content', 'a non-http url', (v) => { v.url = 'file:///etc/passwd'; }],
+  ['receipt', 'a hash without 0x', (v) => { v.hash = '1'.repeat(64); }],
+  ['receipt', 'an unknown record type', (v) => { v.type = 'DELETE_EVERYTHING'; }],
+  ['approval', 'approved with no decider', (v) => { delete v.decidedBy; }],
+  ['approval', 'a time that is not ISO 8601', (v) => { v.expiresAt = 'tomorrow'; }],
+];
+
+for (const [name, what, change] of refused) {
+  test(`${name}: refuses ${what}`, () => {
+    const r = validate(name, with_(name, change));
+    assert.equal(r.ok, false);
+    assert.ok(r.errors.length > 0);
+  });
+}

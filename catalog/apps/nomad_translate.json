@@ -1,0 +1,61 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_translate",
+  "name": "Translated Library",
+  "description": "Read the Information Library in another language. Machine translation that works offline, on CPU",
+  "poweredBy": "Bergamot",
+  "category": "education",
+  "icon": "IconWorld",
+  "order": 28,
+  "sourceRepo": "https://github.com/browsermt/bergamot-translator",
+  "image": "ghcr.io/eyeoverthink/fraymus-ultimate-translate:0.1.2",
+  "command": null,
+  "role": "app",
+  "dependsOn": "nomad_kiwix_server",
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 8391,
+      "protocol": "tcp",
+      "host": 8460
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/translate/models",
+      "target": "/models",
+      "mode": null
+    }
+  ],
+  "env": [
+    {
+      "name": "KIWIX",
+      "value": "http://nomad_kiwix_server:8080"
+    },
+    {
+      "name": "TRANSLATE_LANGS",
+      "value": "fr,es,de"
+    },
+    {
+      "name": "WORKERS",
+      "value": "8"
+    }
+  ],
+  "ui": {
+    "port": 8460,
+    "https": false
+  },
+  "requirements": {
+    "minMemoryMB": 1536,
+    "minDiskMB": 1024
+  },
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

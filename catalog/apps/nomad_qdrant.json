@@ -1,0 +1,55 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_qdrant",
+  "name": "Qdrant Vector Database",
+  "description": "Vector database for storing and searching embeddings",
+  "poweredBy": null,
+  "category": null,
+  "icon": "IconRobot",
+  "order": 100,
+  "sourceRepo": "https://github.com/qdrant/qdrant",
+  "image": "qdrant/qdrant:v1.16",
+  "command": null,
+  "role": "dependency",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 6333,
+      "protocol": "tcp",
+      "host": 6333
+    },
+    {
+      "container": 6334,
+      "protocol": "tcp",
+      "host": 6334
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/qdrant",
+      "target": "/qdrant/storage",
+      "mode": null
+    }
+  ],
+  "env": [
+    {
+      "name": "QDRANT__TELEMETRY_DISABLED",
+      "value": "true"
+    }
+  ],
+  "ui": {
+    "port": 6333,
+    "https": false
+  },
+  "requirements": null,
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

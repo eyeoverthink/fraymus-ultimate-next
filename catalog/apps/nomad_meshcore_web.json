@@ -1,0 +1,50 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_meshcore_web",
+  "name": "MeshCore Web",
+  "description": "Browser-based client for MeshCore mesh radio devices",
+  "poweredBy": "MeshCore",
+  "category": "networking",
+  "icon": "IconAntenna",
+  "order": 32,
+  "sourceRepo": "https://github.com/aXistem-dev/meshcore-web",
+  "image": "ghcr.io/axistem-dev/meshcore-web:v1.45.0",
+  "command": null,
+  "role": "app",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 443,
+      "protocol": "tcp",
+      "host": 8500
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/meshcore-web/nginx-ssl.conf",
+      "target": "/etc/nginx/conf.d/default.conf",
+      "mode": "ro"
+    },
+    {
+      "source": "${storage}/meshcore-web/certs",
+      "target": "/certs",
+      "mode": "ro"
+    }
+  ],
+  "env": [],
+  "ui": {
+    "port": 8500,
+    "https": true
+  },
+  "requirements": null,
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

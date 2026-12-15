@@ -1,0 +1,45 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_kiwix_server",
+  "name": "Information Library",
+  "description": "Offline access to Wikipedia, medical references, how-to guides, and encyclopedias",
+  "poweredBy": "Kiwix",
+  "category": "education",
+  "icon": "IconBooks",
+  "order": 1,
+  "sourceRepo": "https://github.com/kiwix/kiwix-tools",
+  "image": "ghcr.io/kiwix/kiwix-serve:3.8.1",
+  "command": "--library /data/kiwix-library.xml --monitorLibrary --address=all",
+  "role": "app",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 8080,
+      "protocol": "tcp",
+      "host": 8090
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/zim",
+      "target": "/data",
+      "mode": null
+    }
+  ],
+  "env": [],
+  "ui": {
+    "port": 8090,
+    "https": false
+  },
+  "requirements": null,
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraymus.local/schemas/content-source.schema.json",
+  "title": "Fraymus content source (fraymus-content/1)",
+  "description": "One piece of offline content: a Kiwix ZIM file, a map region, a course channel, a document collection or a model.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "kind", "title", "url", "sizeBytes", "license"],
+  "properties": {
+    "schema": { "const": "fraymus-content/1" },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$" },
+    "kind": { "enum": ["zim", "pmtiles", "kolibri-channel", "documents", "model"] },
+    "title": { "type": "string", "minLength": 1 },
+    "language": { "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]+)?$" },
+    "url": { "type": "string", "pattern": "^https?://" },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "sizeBytes": { "type": ["integer", "null"], "minimum": 0 },
+    "license": { "type": "string", "minLength": 1 },
+    "servedBy": { "type": "string", "description": "App id that serves this content, for example nomad_kiwix_server." }
+  }
+}

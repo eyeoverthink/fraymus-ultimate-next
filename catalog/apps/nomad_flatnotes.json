@@ -1,0 +1,50 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_flatnotes",
+  "name": "Notes",
+  "description": "Simple note-taking app with local storage",
+  "poweredBy": "FlatNotes",
+  "category": "productivity",
+  "icon": "IconNotes",
+  "order": 10,
+  "sourceRepo": "https://github.com/dullage/flatnotes",
+  "image": "dullage/flatnotes:v5.5.4",
+  "command": null,
+  "role": "app",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 8080,
+      "protocol": "tcp",
+      "host": 8200
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/flatnotes",
+      "target": "/data",
+      "mode": null
+    }
+  ],
+  "env": [
+    {
+      "name": "FLATNOTES_AUTH_TYPE",
+      "value": "none"
+    }
+  ],
+  "ui": {
+    "port": 8200,
+    "https": false
+  },
+  "requirements": null,
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}

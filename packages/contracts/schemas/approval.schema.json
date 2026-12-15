@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraymus.local/schemas/approval.schema.json",
+  "title": "Fraymus approval (fraymus-approval/1)",
+  "description": "A high-risk action waiting on the owner, and what they decided. Merges Duet's approval cards and Ouroboros's approvals (600 s expiry by default).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "tool",
+    "summary",
+    "risk",
+    "requestedBy",
+    "requestedAt",
+    "expiresAt",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fraymus-approval/1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 8
+    },
+    "tool": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What will happen, in plain words, as the owner sees it."
+    },
+    "argsSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Pins the exact arguments, so an approval can't be reused for different ones."
+    },
+    "risk": {
+      "enum": [
+        "low",
+        "high"
+      ]
+    },
+    "requestedBy": {
+      "type": "string"
+    },
+    "requestedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "expiresAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "approved",
+        "denied",
+        "expired"
+      ]
+    },
+    "decidedBy": {
+      "type": "string"
+    },
+    "decidedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "receiptHash": {
+      "type": "string",
+      "pattern": "^0x[a-f0-9]{64}$"
+    }
+  },
+  "if": {
+    "properties": {
+      "status": {
+        "enum": [
+          "approved",
+          "denied"
+        ]
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "decidedBy",
+      "decidedAt"
+    ]
+  }
+}

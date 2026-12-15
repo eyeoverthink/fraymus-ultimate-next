@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraymus.local/schemas/skill-spec.schema.json",
+  "title": "Fraymus skill (fraymus-skill/1)",
+  "description": "A versioned skill in the registry. Same idea as agent-exam-platform: the text is pinned by SHA-256 and is used only after a signed PASS.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "version", "title", "entry", "sha256", "tools", "exam"],
+  "properties": {
+    "schema": { "const": "fraymus-skill/1" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "entry": { "type": "string", "description": "Path of the SKILL.md inside the skill folder.", "pattern": "^[^/].*\\.md$" },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "tools": { "type": "array", "items": { "type": "string" }, "description": "Tools the skill may call." },
+    "exam": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["untested", "PASS", "FAIL"] },
+        "reportSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "signature": { "type": "string" },
+        "keyId": { "type": "string" }
+      },
+      "if": { "properties": { "status": { "const": "PASS" } } },
+      "then": { "required": ["status", "reportSha256", "signature", "keyId"] }
+    }
+  }
+}

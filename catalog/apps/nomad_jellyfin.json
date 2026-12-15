@@ -1,0 +1,58 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "nomad_jellyfin",
+  "name": "Jellyfin",
+  "description": "Open-source media server — stream your video, music, and photo libraries",
+  "poweredBy": "Jellyfin",
+  "category": "media",
+  "icon": "IconMovie",
+  "order": 27,
+  "sourceRepo": "https://github.com/jellyfin/jellyfin",
+  "image": "jellyfin/jellyfin:10.11.11",
+  "command": null,
+  "role": "app",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [
+    {
+      "container": 8096,
+      "protocol": "tcp",
+      "host": 8490
+    }
+  ],
+  "volumes": [
+    {
+      "source": "${storage}/jellyfin/config",
+      "target": "/config",
+      "mode": null
+    },
+    {
+      "source": "${storage}/jellyfin/cache",
+      "target": "/cache",
+      "mode": null
+    },
+    {
+      "source": "${storage}/media",
+      "target": "/media",
+      "mode": null
+    }
+  ],
+  "env": [],
+  "ui": {
+    "port": 8490,
+    "https": false
+  },
+  "requirements": {
+    "minMemoryMB": 2048,
+    "minDiskMB": 20480
+  },
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "admin/database/seeders/service_seeder.ts"
+  }
+}
