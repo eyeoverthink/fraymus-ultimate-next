@@ -1,0 +1,17 @@
+{
+  "name": "fraymus-ultimate-next",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "A modern rebuild of Fraymus Ultimate. Step 1: shared contracts and the NOMAD catalog import.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test \"packages/*/test/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check": "npm run typecheck && npm test",
+    "import:nomad": "node packages/import-nomad/src/cli.ts"
+  }
+}
