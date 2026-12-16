@@ -13,6 +13,9 @@
 // and maps/ in the data folder).
 // FRAYMUS_SEARXNG_URL, FRAYMUS_BROWSE_URL, FRAYMUS_MCP_CONFIG, FRAYMUS_SKILLS_DIR, FRAYMUS_SKILL_REGISTRY: the
 // agent runtime's web search, page reader, MCP servers (with allow-lists) and gate-passed skills.
+// FRAYMUS_MEMORY_URL, FRAYMUS_MEMORY_API_KEY (or FRAYMUS_MEMORY_API_KEY_FILE), FRAYMUS_MEMORY_BANK, FRAYMUS_FLYGNN_URL:
+// Hindsight and flygnn (defaults: fraymus-memory from the spine stack with the key the core made for it,
+// bank fraymus; the fraymus_flygnn app).
 import { readFileSync } from 'node:fs';
 import { createCore } from './server.ts';
 import { sendPlan } from '../../installer/src/http.ts';
@@ -40,6 +43,15 @@ const core = await createCore({
     mcpConfigFile: process.env.FRAYMUS_MCP_CONFIG || undefined,
     skillsDir: process.env.FRAYMUS_SKILLS_DIR || undefined,
     skillRegistryFile: process.env.FRAYMUS_SKILL_REGISTRY || undefined,
+  },
+  memory: {
+    hindsightUrl: process.env.FRAYMUS_MEMORY_URL || undefined,
+    hindsightApiKey:
+      process.env.FRAYMUS_MEMORY_API_KEY ||
+      (process.env.FRAYMUS_MEMORY_API_KEY_FILE ? readFileSync(process.env.FRAYMUS_MEMORY_API_KEY_FILE, 'utf8').trim() : undefined) ||
+      undefined,
+    bank: process.env.FRAYMUS_MEMORY_BANK || undefined,
+    flygnnUrl: process.env.FRAYMUS_FLYGNN_URL || undefined,
   },
   installer: socket
     ? {

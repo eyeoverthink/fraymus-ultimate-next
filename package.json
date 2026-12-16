@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "A modern rebuild of Fraymus Ultimate. Step 1: shared contracts and the NOMAD catalog import.",
+  "description": "A modern rebuild of Fraymus Ultimate.",
   "engines": {
     "node": ">=22.18"
   },
@@ -14,7 +14,9 @@
     "check": "npm run typecheck && npm test",
     "import:nomad": "node packages/import-nomad/src/cli.ts",
     "start": "node --disable-warning=ExperimentalWarning packages/core/src/main.ts",
-    "eval:retrieval": "node --disable-warning=ExperimentalWarning scripts/eval-retrieval.mts"
+    "eval:retrieval": "node --disable-warning=ExperimentalWarning scripts/eval-retrieval.mts",
+    "verify:memory": "node --disable-warning=ExperimentalWarning scripts/verify-memory.mts",
+    "check:flygnn": "node --disable-warning=ExperimentalWarning scripts/check-flygnn.mts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

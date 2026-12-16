@@ -28,7 +28,10 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    networks: [box, apps]   # on the apps network so the core can reach apps (Kiwix search and the rest) by name
+    # On the apps network so the core can reach apps (Kiwix search and the rest) by name, and on the
+    # spine stack's network so it reaches Hindsight (fraymus-memory) there, as the original's
+    # wire-maestro-mcp.sh attached the admin. Agents' sandboxes never join the spine network.
+    networks: [box, apps, spine]
 
   installer:
     build: { context: .., target: installer }
@@ -63,3 +66,6 @@ networks:
   # Every app joins this network; apps reach each other by container name.
   apps:
     name: fraymus_apps
+  # The spine stack's own network (the installer makes it too, and leaves it be when it exists).
+  spine:
+    name: fraymus-stack-spine

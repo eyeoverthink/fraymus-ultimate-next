@@ -36,6 +36,10 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 | `packages/agents/test/*.test.ts` (all but `runtime`) | fraymus-ultimate `admin/tests/unit/*.spec.ts` (same names) at 0cd5dbf | Import paths only |
 | `packages/agents/src/runtime.ts`, `test/runtime.test.ts` | fraymus-ultimate `fraymus-ouroboros/spine/runtime.py`, `spine/tools.py` (`policy`), `tests/test_runtime.py` at 0cd5dbf | Rewritten in TypeScript on node:sqlite with Duet's profiles and risk levels; the Python test cases rewritten for it |
 
+| `packages/memory/src/verify.ts` | fraymus-ultimate `fraymus-spine/clients/verify.sh` at 0cd5dbf | Rewritten in TypeScript; returns each check with pass or fail; any recall hit counts, as the script printed them |
+| `packages/memory/test/fake_hindsight.ts` | fraymus-ultimate `admin/tests/unit/hindsight_mcp.spec.ts` (`hindsightLike`) at 0cd5dbf | A REST stand-in instead of the MCP one |
+| `deploy/compose.yml` (spine network) | fraymus-ultimate `fraymus-spine/wire-maestro-mcp.sh` (attaching the admin to `fraymus-spine`) at 0cd5dbf | Declared in the box's compose file instead of a root script |
+
 `packages/receipts/src/chain.ts` is ported from the Scott OS workspace (`src/chain.ts`), a Fraymus project by the same owner; it is not NOMAD code.
 
 `packages/core/src/host.ts` is adapted from chandra-fraymus (`server/local-http.js`, `allowedHost`), a Fraymus project by the same owner; it is not NOMAD code.
@@ -47,3 +51,7 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 `packages/knowledge/src/stopwords.ts` holds the English word list of the stopword package (v3.1.5, MIT licence, Copyright (c) 2015 - 2022 Fergus McDowall), which the original used through `removeStopwords`.
 
 `packages/agents/src/skills.ts` reads the registry format of agent-exam-platform's `src/fraymus/registry.py` (a Fraymus project by the same owner, not NOMAD code).
+
+`packages/memory/src/flygnn.ts`, `src/flygnn_check.ts`, `deploy/flygnn/` and `packages/agents/src/tools/memory.ts` talk to flygnn (`eyeoverthink/flygnn`, a Fraymus project by the same owner, not NOMAD code) over its HTTP tool interface; `flygnn_check.ts` follows its `bench/serve.js` and loads its own code from a checkout when given one. Nothing of flygnn is copied into this repo.
+
+`packages/memory/src/hindsight.ts` is a client for Hindsight's REST API (Vectorize AI, MIT licence); Hindsight itself runs unmodified from its official image as part of the spine stack and is not part of this repository's code.

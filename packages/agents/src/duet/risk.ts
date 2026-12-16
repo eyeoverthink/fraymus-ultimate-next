@@ -32,6 +32,13 @@ export function classifyToolCall(
       return { level: 'high', reason: 'publishes an MQTT message (can move hardware)' }
     return { level: 'low', reason: 'reads hardware state' }
   }
+  // Step 10: long-term memory and the association network
+  if (['memory_recall', 'memory_reflect', 'flygnn_associate', 'flygnn_predict', 'flygnn_prime'].includes(name))
+    return { level: 'low', reason: 'reads long-term memory or the association network' }
+  if (name === 'memory_retain')
+    return { level: 'high', reason: 'stores a memory every agent on this box will read' }
+  if (name === 'flygnn_learn')
+    return { level: 'high', reason: "changes the association network's learned weights" }
   const mcp = /^mcp__([A-Za-z0-9_-]+)__(.+)$/.exec(name)
   if (mcp) {
     const readOnly = opts.mcpReadOnly?.[mcp[1]] ?? []

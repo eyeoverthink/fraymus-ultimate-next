@@ -1,0 +1,38 @@
+{
+  "schema": "fraymus-app/1",
+  "id": "fraymus_flygnn",
+  "name": "flygnn",
+  "description": "Association network (prime, associate, predict, observe, reinforce) as a tool service for agents. Optional; it never stands in for recall.",
+  "poweredBy": null,
+  "category": "ai",
+  "icon": "IconAffiliate",
+  "order": 40,
+  "sourceRepo": "https://github.com/eyeoverthink/flygnn",
+  "image": "ghcr.io/eyeoverthink/flygnn:0.1.0",
+  "command": null,
+  "role": "app",
+  "dependsOn": null,
+  "restart": "unless-stopped",
+  "ports": [],
+  "volumes": [
+    {
+      "source": "${storage}/flygnn",
+      "target": "/data",
+      "mode": null
+    }
+  ],
+  "env": [],
+  "ui": null,
+  "requirements": {
+    "minMemoryMB": 128,
+    "minDiskMB": 64
+  },
+  "dockerExtra": {
+    "hostConfig": {},
+    "container": {}
+  },
+  "prepare": {
+    "command": ["chown", "1000:1000", "/data"],
+    "user": "root"
+  }
+}

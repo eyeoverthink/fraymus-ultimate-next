@@ -100,7 +100,10 @@ export type RuntimeDeps = {
 export const APPROVAL_TTL_MS = 10 * 60_000;
 export const MAX_STEPS = 24;
 /** Tools that only read or compute; the same one twice in a job is allowed. */
-export const READ_TOOLS = new Set(['web_search', 'browse_url', 'query_knowledge_base', 'read_skill', 'list_capabilities', 'analyze_image']);
+export const READ_TOOLS = new Set([
+  'web_search', 'browse_url', 'query_knowledge_base', 'read_skill', 'list_capabilities', 'analyze_image',
+  'memory_recall', 'memory_reflect', 'flygnn_associate', 'flygnn_predict', 'flygnn_prime',
+]);
 
 const canon = (v: unknown): string =>
   Array.isArray(v)
@@ -114,8 +117,8 @@ export class RuntimeError extends Error {}
 
 /** Which tools a profile may use in a mode (Duet's profile scopes; plan mode only reads). */
 export function profileAllows(profile: Profile, mode: Mode, name: string, mcpReadOnly: Record<string, string[]> = {}): boolean {
-  const reference = ['query_knowledge_base', 'read_skill', 'list_capabilities'].includes(name);
-  const research = reference || ['web_search', 'browse_url'].includes(name);
+  const reference = ['query_knowledge_base', 'read_skill', 'list_capabilities', 'memory_recall'].includes(name);
+  const research = reference || ['web_search', 'browse_url', 'memory_reflect', 'flygnn_associate', 'flygnn_predict', 'flygnn_prime'].includes(name);
   if (mode === 'plan') return reference;
   switch (profile) {
     case 'duet':
@@ -125,7 +128,7 @@ export function profileAllows(profile: Profile, mode: Mode, name: string, mcpRea
     case 'grok':
       return research || (name.startsWith('mcp__') && classifyToolCall(name, {}, { mcpReadOnly }).level === 'low');
     case 'claude':
-      return research || ['run_shell', 'execute_python'].includes(name) || name.startsWith('mcp__');
+      return research || ['run_shell', 'execute_python', 'memory_retain'].includes(name) || name.startsWith('mcp__');
   }
 }
 

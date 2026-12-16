@@ -153,6 +153,17 @@ export class AppOps {
     return new Map(rows.map((r) => [r.name, r.value]));
   }
 
+  /** One app's secret, for the core's own use (the memory module's Hindsight key). Never sent over HTTP. */
+  secretFor(appId: string, name: string): string | undefined {
+    const m = this.catalog.byId.get(appId);
+    return m ? this.secretValues(secretScope(m)).get(name) : undefined;
+  }
+
+  /** Every secret value the box holds, so the memory module can refuse to store any of them. */
+  allSecretValues(): string[] {
+    return (this.db.prepare('SELECT value FROM app_secrets').all() as { value: string }[]).map((r) => r.value);
+  }
+
   /** Every secret the catalog declares, with whether it has a value. Never the values. */
   listSecrets() {
     const out = new Map<string, { scope: string; name: string; generate: boolean; optional: boolean; description: string | null; usedBy: string[]; set: boolean }>();

@@ -37,7 +37,8 @@
         "START",
         "STOP",
         "ACCESS",
-        "KNOWLEDGE"
+        "KNOWLEDGE",
+        "MEMORY"
       ]
     },
     "what": {

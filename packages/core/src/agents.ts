@@ -8,7 +8,8 @@
 //
 // Tools offered here: the knowledge base and the offline library (step 8), web search and the page
 // reader when their services are configured, MCP tools on the owner's allow-lists, and skills that
-// passed the agent-exam-platform gate. Shell and Python sandboxes need Docker, which only the
+// passed the agent-exam-platform gate. Step 10 adds the shared memory (memory_recall, memory_reflect,
+// memory_retain) and flygnn's association tools when those services are set up. Shell and Python sandboxes need Docker, which only the
 // installer holds; they are not offered by the core yet.
 
 import { join } from 'node:path';
@@ -16,6 +17,7 @@ import type { AnchoredChain } from './anchor.ts';
 import { HttpError, type Route, type RouteContext } from './http.ts';
 import type { Gateway, ModelRoute } from '../../gateway/src/index.ts';
 import type { KnowledgeState } from './knowledge.ts';
+import type { MemoryState } from './memory.ts';
 import {
   Runtime,
   RuntimeError,
@@ -34,6 +36,7 @@ import { webSearch } from '../../agents/src/tools/web_search.ts';
 import { browseUrl } from '../../agents/src/tools/browse_url.ts';
 import { discoverMcp, loadMcpConfig, mcpToolHandlers, mcpToolSchemas, type McpConfig, type McpTool } from '../../agents/src/tools/mcp_client.ts';
 import { READ_SKILL_SCHEMA } from '../../agents/src/tools/maestro_skills.ts';
+import { FLYGNN_TOOL_SCHEMAS, MEMORY_TOOL_SCHEMAS, flygnnToolHandlers, memoryToolHandlers } from '../../agents/src/tools/memory.ts';
 
 export interface AgentOptions {
   /** SearXNG, for web_search. */
@@ -93,6 +96,7 @@ export function createAgents(opts: {
   dataDir: string;
   gateway: Gateway;
   knowledge: KnowledgeState;
+  memory?: MemoryState;
   chain: AnchoredChain;
   routes: () => ModelRoute[];
   options?: AgentOptions;
@@ -113,10 +117,23 @@ export function createAgents(opts: {
     if (o.searxngUrl) t.web_search = (args, ctx) => webSearch(String(args.query ?? ''), { baseUrl: o.searxngUrl, signal: ctx.signal });
     if (o.browseUrl) t.browse_url = (args, ctx) => browseUrl(String(args.url ?? ''), { baseUrl: o.browseUrl, signal: ctx.signal });
     if (skills) t.read_skill = skills.tool();
+    // Step 10: the shared memory and the association network, when they are set up. The runtime's
+    // receipts cover the job's steps; a retain or a flygnn write also leaves its MEMORY receipt.
+    const mem = opts.memory;
+    if (mem?.hindsight())
+      Object.assign(
+        t,
+        memoryToolHandlers({
+          recall: (q, signal) => mem.hindsight()!.recall(q, { signal }),
+          reflect: (q, signal) => mem.hindsight()!.reflect(q, { signal }),
+          retain: async (item, signal) => void (await mem.retain(item, 'agent runtime', signal)),
+        }),
+      );
+    if (mem?.flygnn()) Object.assign(t, flygnnToolHandlers({ call: (tool, args, signal) => mem.flygnnCall(tool, args, 'agent runtime', signal) }));
     Object.assign(t, mcpToolHandlers(mcp.config, mcp.tools));
     return t;
   };
-  const schemas = () => [...AGENT_TOOL_SCHEMAS, READ_SKILL_SCHEMA, ...mcpToolSchemas(mcp.tools)];
+  const schemas = () => [...AGENT_TOOL_SCHEMAS, READ_SKILL_SCHEMA, ...MEMORY_TOOL_SCHEMAS, ...FLYGNN_TOOL_SCHEMAS, ...mcpToolSchemas(mcp.tools)];
 
   // A job names a model route; its "digest" is the route's targets, so editing the route
   // after queueing stops the job instead of running it on something else.

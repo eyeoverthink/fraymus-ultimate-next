@@ -4,7 +4,7 @@ A modern rebuild of [Fraymus Ultimate](https://github.com/eyeoverthink/fraymus-u
 
 The full map of the original and the 16-step plan are in the Claude Doc "Fraymus Ultimate: map and modern rebuild plan".
 
-**Status: steps 1 to 9 of 16 are built.** The live checks for steps 4, 5, 7, 8 and 9 still have to run on a machine with Docker or Ollama (`deploy/LIVE-CHECK.md`).
+**Status: steps 1 to 10 of 16 are built.** The live checks for steps 4, 5, 7, 8, 9 and 10 still have to run on a machine with Docker or Ollama (`deploy/LIVE-CHECK.md`).
 
 ## Step 1: contracts and the catalog import
 
@@ -145,6 +145,22 @@ Modes: `plan` only reads; `ask` asks before every action; `supervised` asks befo
 
 Not yet: the shell and Python sandboxes in the running box (they need Docker, which only the installer holds), Duet's watchers and its chat thread, and ECS blueprints as compositions.
 
+## Step 10: memory
+
+| Path | What it is |
+| --- | --- |
+| `packages/memory/src/hindsight.ts` | A client for Hindsight (Vectorize AI, MIT), kept as the installable app `fraymus-memory` in the spine stack: retain, recall and reflect on the shared bank `fraymus` that Claude Code, Codex, Hermes and OpenClaw also use |
+| `packages/memory/src/guard.ts` | What never goes into the shared memory: private keys, API keys and tokens, `password=…`, card numbers (Luhn-checked, so timestamps pass), and any of the box's own secrets |
+| `packages/memory/src/flygnn.ts` | A client for flygnn's tool interface (your `eyeoverthink/flygnn`, its step 9): an optional association service, never part of recall |
+| `packages/memory/src/verify.ts`, `src/flygnn_check.ts` | The spine's `clients/verify.sh` and flygnn's `metrics:serve` as checks against a running service |
+| `packages/agents/src/tools/memory.ts` | Runtime tools: `memory_recall`, `memory_reflect`, `flygnn_associate`, `flygnn_predict`, `flygnn_prime` read; `memory_retain` and `flygnn_learn` are high risk and wait for your Approve unless the job runs in full mode |
+| `packages/core/src/memory.ts` | `GET /api/memory` (status), `POST /api/memory/retain` (owner), `/recall` and `/reflect` (agents too), `POST /api/flygnn/:tool` (reads for agents, writes owner-only). When the spine stack is installed the core finds Hindsight by name and uses the key it made for it |
+| `deploy/flygnn/` | The Dockerfile, a draft manifest and the steps to build, pin, gate-sign and install flygnn as the app `fraymus_flygnn` |
+
+A retain and every flygnn write leave a `MEMORY` receipt with a digest of what was stored, never the text. The core joins the spine network (as the original's `wire-maestro-mcp.sh` attached the admin) so it reaches Hindsight; agent sandboxes don't.
+
+Checked here: retain then recall end to end through the core and the runtime against a Hindsight stand-in, and flygnn's `metrics:serve` checks against a real flygnn server behind the core (same numbers as flygnn's own run: `associate("rain")` 0.715, fingerprint `0d9a0796c144`, P(wet | rain) 0.814 after learning). The live run against your Hindsight is in `deploy/LIVE-CHECK.md`.
+
 ## Run it
 
 Needs Node 22.18 or newer (TypeScript runs directly, no build step).
@@ -156,6 +172,9 @@ npm start                              # the core on http://127.0.0.1:8380 (data
 npm run import:nomad -- /path/to/fraymus-ultimate   # re-import the catalog from a checkout
 npm run eval:retrieval                 # step 8 against the saved baselines (needs Ollama with nomic-embed-text:v1.5)
 FRAYMUS_ULTIMATE_DIR=/path/to/fraymus-ultimate npm test   # also test against a live checkout
+FLYGNN_DIR=/path/to/flygnn npm test                       # also run flygnn's metrics:serve checks against a real flygnn
+npm run verify:memory -- --url http://127.0.0.1:8890        # step 10: verify.sh against your Hindsight
+npm run check:flygnn -- --core http://127.0.0.1:8380 --token-file agent.token   # step 10: flygnn through the core
 ```
 
 ## Licence

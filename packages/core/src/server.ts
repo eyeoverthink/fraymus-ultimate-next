@@ -21,6 +21,7 @@ import { Gateway, type IpClass } from '../../gateway/src/index.ts';
 import { DbProviderStore, buildModelRoutes, loadRoutes } from './models.ts';
 import { buildKnowledgeRoutes, createKnowledge, type KnowledgeOptions, type KnowledgeState } from './knowledge.ts';
 import { buildAgentRoutes, createAgents, type AgentOptions, type AgentState } from './agents.ts';
+import { buildMemoryRoutes, createMemory, type MemoryOptions, type MemoryState } from './memory.ts';
 import { openApiDocument } from './openapi.ts';
 import { hostAllowed, normaliseHostEntry } from './host.ts';
 
@@ -52,6 +53,8 @@ export interface CoreOptions {
   knowledge?: KnowledgeOptions;
   /** Tools, MCP servers and skills for the agent runtime (step 9). */
   agents?: AgentOptions;
+  /** Hindsight and flygnn (step 10). */
+  memory?: MemoryOptions;
   host?: string;
   port?: number;
   /** Needed to listen on anything but loopback. */
@@ -76,6 +79,7 @@ export interface CoreState {
   gateway: Gateway;
   knowledge: KnowledgeState;
   agents: AgentState;
+  memory: MemoryState;
   openapi: ReturnType<typeof openApiDocument>;
   opts: Required<Pick<CoreOptions, 'sessionTtlMs'>> & { version: string };
 }
@@ -174,13 +178,15 @@ export async function createCore(options: CoreOptions): Promise<Core> {
     }),
     knowledge: null as unknown as KnowledgeState,
     agents: null as unknown as AgentState,
+    memory: null as unknown as MemoryState,
     openapi: null as unknown as CoreState['openapi'],
     opts: { sessionTtlMs: options.sessionTtlMs ?? 12 * 60 * 60_000, version: VERSION },
   };
   state.knowledge = createKnowledge({ dataDir, apps: state.apps, gateway: state.gateway, chain, classify: options.gatewayClassify, options: options.knowledge });
-  state.agents = createAgents({ dataDir, gateway: state.gateway, knowledge: state.knowledge, chain, routes: () => loadRoutes(db), options: options.agents });
+  state.memory = createMemory({ apps: state.apps, chain, classify: options.gatewayClassify, options: options.memory });
+  state.agents = createAgents({ dataDir, gateway: state.gateway, knowledge: state.knowledge, memory: state.memory, chain, routes: () => loadRoutes(db), options: options.agents });
   await state.agents.refreshMcp();
-  const table = [...buildRoutes(state), ...buildModelRoutes(db, chain, state.gateway), ...buildKnowledgeRoutes(state.knowledge, chain), ...buildAgentRoutes(state.agents)];
+  const table = [...buildRoutes(state), ...buildModelRoutes(db, chain, state.gateway), ...buildKnowledgeRoutes(state.knowledge, chain), ...buildAgentRoutes(state.agents), ...buildMemoryRoutes(state.memory)];
   state.openapi = openApiDocument(table, VERSION);
   const routes = table.map(compile);
   const ajv = new Ajv2020({ allErrors: true, strict: true });

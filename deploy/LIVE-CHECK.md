@@ -147,3 +147,36 @@ Passing: the job ends `done` with an answer, its steps show the tools the model 
 `/api/agent/tools` shows `run_shell` as ask (or deny) for every profile and mode. A job queued with
 `"tool":"mcp__<server>__<a tool not marked read-only>"` waits in `approval` until you POST
 `/decide` with `{"step": "<its id>", "approve": true}`.
+
+# Step 10 live check: Hindsight and flygnn
+
+Needs the spine stack installed from Apps (it brings Hindsight as `fraymus-memory`, with the keys
+the core made for it) and the box's compose file restarted once, so the core joins the spine
+network. The core finds Hindsight by itself; `GET /api/memory` shows `"healthy": true`.
+
+```bash
+# The key the core made for Hindsight lives only in the core's database. Write it to a file
+# that only you can read (never paste it into a command line):
+sqlite3 /opt/fraymus/core/core.db "SELECT value FROM app_secrets WHERE scope='spine' AND name='HINDSIGHT_API_KEY'" > ~/.hindsight.key
+chmod 600 ~/.hindsight.key
+
+# verify.sh, ported: health, the key enforced, retain then recall of a marker; then the same recall
+# through the core with an agent token (POST /api/tokens).
+FRAYMUS_MEMORY_API_KEY_FILE=~/.hindsight.key npm run verify:memory -- \
+  --url http://127.0.0.1:8890 --core http://127.0.0.1:8380 --token-file ~/agent.token
+```
+
+Passing: every line says pass and the last says `memory: PASS`. Hindsight's first retain can take a
+few minutes while it downloads its local embedding model.
+
+flygnn: build, pin and sign it as in `deploy/flygnn/README.md`, install it from Apps, then
+
+```bash
+npm run check:flygnn -- --core http://127.0.0.1:8380 --token-file ~/agent.token \
+  --flygnn-dir /path/to/flygnn --fresh-seed 42     # leave out --fresh-seed once it has learned anything
+```
+
+Passing: `flygnn: PASS` (tool list, the same answers through the core as from flygnn, median under
+20 ms, 300 reads at once without changing what it learned). Then an agent job that stores a memory
+waits for you: queue `{"tool":"memory_retain","args":{"content":"Step 10 live check passed."}}` and
+it stays in `approval` until you Approve it.
