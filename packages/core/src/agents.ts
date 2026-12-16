@@ -12,7 +12,9 @@
 // memory_retain) and flygnn's association tools when those services are set up. Shell and Python sandboxes need Docker, which only the
 // installer holds; they are not offered by the core yet.
 
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { verifyLog } from '../../receipts/src/index.ts';
 import type { AnchoredChain } from './anchor.ts';
 import { HttpError, type Route, type RouteContext } from './http.ts';
 import type { Gateway, ModelRoute } from '../../gateway/src/index.ts';
@@ -168,7 +170,7 @@ export function createAgents(opts: {
   };
 }
 
-export function buildAgentRoutes(a: AgentState): Route[] {
+export function buildAgentRoutes(a: AgentState, chain?: AnchoredChain): Route[] {
   const owner = (ctx: RouteContext) => ctx.principal!.name;
   const wrap = async <T>(fn: () => Promise<T> | T): Promise<T> => {
     try {
@@ -240,6 +242,24 @@ export function buildAgentRoutes(a: AgentState): Route[] {
       method: 'GET', path: '/api/agent/projects/:pid/jobs/:id', access: 'owner', tag: 'agents', summary: 'One job',
       responses: { '200': 'The job', '404': 'No such job' },
       handler: (ctx) => wrap(() => ({ body: a.runtime.job(owner(ctx), ctx.params.pid, ctx.params.id) })),
+    },
+    {
+      method: 'GET', path: '/api/agent/projects/:pid/jobs/:id/receipts', access: 'owner', tag: 'agents',
+      summary: "The job's receipts from the signed chain, checked as they are read (step 11: approvals show their receipts)",
+      responses: { '200': 'verified, and the receipts that name this job, oldest first', '404': 'No such job' },
+      handler: (ctx) => wrap(async () => {
+        const job = a.runtime.job(owner(ctx), ctx.params.pid, ctx.params.id);
+        if (!chain) return { body: { verified: false, receipts: [] } };
+        let text = '';
+        try {
+          text = readFileSync(chain.log.file, 'utf8');
+        } catch {
+          text = '';
+        }
+        const v = await verifyLog(text, chain.signer.publicKey);
+        const mark = `job ${job.id} `;
+        return { body: { verified: v.ok, reason: v.reason ?? null, receipts: v.records.filter((r) => r.what.startsWith(mark)) } };
+      }),
     },
     {
       method: 'POST', path: '/api/agent/projects/:pid/jobs/:id/decide', access: 'owner', tag: 'agents',

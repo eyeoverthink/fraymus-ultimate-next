@@ -57,7 +57,7 @@ test('the vendored Scott OS files match VERSION.json', () => {
   assert.equal(version.source, 'eyeoverthink/Scott-OS-v1, component/');
   for (const [name, sha] of Object.entries(version.files as Record<string, string>))
     assert.equal(createHash('sha256').update(readFileSync(new URL(name, vdir))).digest('hex'), sha, name);
-  const shipped = readdirSync(vdir).filter((f) => !f.endsWith('.d.mts') && f !== 'README.md' && f !== 'VERSION.json').sort();
+  const shipped = readdirSync(vdir).filter((f) => !/\.d\.m?ts$/.test(f) && f !== 'README.md' && f !== 'VERSION.json').sort();
   assert.deepEqual(shipped, Object.keys(version.files).sort());
 });
 

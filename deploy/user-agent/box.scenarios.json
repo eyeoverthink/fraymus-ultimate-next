@@ -1,0 +1,35 @@
+{
+  "base": "http://127.0.0.1:8380",
+  "scenarios": [
+    {
+      "name": "The box opens",
+      "goal": "open the box and see what it is and how to get in",
+      "start": "/",
+      "steps": [{ "go": "/" }, { "see": "Fraymus" }, { "see": "Sign in to your box" }]
+    },
+    {
+      "name": "Find the apps",
+      "goal": "get from the home page to the apps this box can install",
+      "start": "/",
+      "steps": [{ "go": "/" }, { "press": "Apps" }, { "see": "Programs this box can install" }]
+    },
+    {
+      "name": "Every page says what it is",
+      "goal": "visit each page and see what it is for",
+      "start": "/",
+      "steps": [
+        { "go": "/library" }, { "see": "Your documents and the offline library" },
+        { "go": "/maps" }, { "see": "Place questions answered from the offline maps" },
+        { "go": "/chat" }, { "see": "Talk to a model" },
+        { "go": "/approvals" }, { "see": "Agent actions that wait for you" },
+        { "go": "/workspace" }, { "see": "Scott OS" }
+      ]
+    },
+    {
+      "name": "Find where agents wait for me, on my own",
+      "goal": "find the page where agent actions wait for my approval",
+      "start": "/",
+      "explore": { "until": "Agent actions that wait for you", "maxSteps": 6 }
+    }
+  ]
+}

@@ -180,3 +180,19 @@ Passing: `flygnn: PASS` (tool list, the same answers through the core as from fl
 20 ms, 300 reads at once without changing what it learned). Then an agent job that stores a memory
 waits for you: queue `{"tool":"memory_retain","args":{"content":"Step 10 live check passed."}}` and
 it stays in `approval` until you Approve it.
+
+# Step 11 live check: the web shell in a real browser
+
+The tests here drive the pages in jsdom and the user agent drives them over plain HTTP. A real
+browser needs Chromium, which my workspace can't download. On your Mac or VPS:
+
+```bash
+npm install && npm run build:web && npm start        # the core serves the shell on http://127.0.0.1:8380
+# In a fraymus-user-agent checkout (npx playwright install chromium, once):
+node src/cli.mjs scenario /path/to/fraymus-ultimate-next/deploy/user-agent/box.scenarios.json --browser
+node src/cli.mjs visit http://127.0.0.1:8380/ --browser --max-pages 10
+```
+
+Passing: 4 of 4 scenarios reach their goal, and the visit finds nothing serious (no page crash,
+console error or blocked request; the CSP refuses anything from another origin). Then sign in
+yourself and look at Approvals and Workspace.

@@ -2,4 +2,6 @@ node_modules
 .git
 data
 packages/*/test
+packages/web/dist
+packages/web/.ssr
 packages/knowledge/eval

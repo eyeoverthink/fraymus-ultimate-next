@@ -13,5 +13,5 @@
     "types": ["node"]
   },
   "include": ["packages/*/src/**/*.ts", "packages/*/test/**/*.ts"],
-  "exclude": ["packages/*/test/fixtures/**"]
+  "exclude": ["packages/*/test/fixtures/**", "packages/web/**"]
 }

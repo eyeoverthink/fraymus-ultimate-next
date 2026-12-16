@@ -10,17 +10,30 @@
   },
   "scripts": {
     "test": "node --disable-warning=ExperimentalWarning --test \"packages/*/test/*.test.ts\"",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "check": "npm run typecheck && npm test",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/web/tsconfig.json --noEmit",
+    "check": "npm run typecheck && npm test && npm run test:web",
     "import:nomad": "node packages/import-nomad/src/cli.ts",
     "start": "node --disable-warning=ExperimentalWarning packages/core/src/main.ts",
     "eval:retrieval": "node --disable-warning=ExperimentalWarning scripts/eval-retrieval.mts",
     "verify:memory": "node --disable-warning=ExperimentalWarning scripts/verify-memory.mts",
-    "check:flygnn": "node --disable-warning=ExperimentalWarning scripts/check-flygnn.mts"
+    "check:flygnn": "node --disable-warning=ExperimentalWarning scripts/check-flygnn.mts",
+    "build:web": "node --disable-warning=ExperimentalWarning scripts/build-web.mts",
+    "test:web": "vitest run --config packages/web/vite.config.ts"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "ajv": "^8.20.0",
-    "typescript": "^5.8.3"
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.8.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }

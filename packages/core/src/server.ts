@@ -23,6 +23,7 @@ import { buildKnowledgeRoutes, createKnowledge, type KnowledgeOptions, type Know
 import { buildAgentRoutes, createAgents, type AgentOptions, type AgentState } from './agents.ts';
 import { buildMemoryRoutes, createMemory, type MemoryOptions, type MemoryState } from './memory.ts';
 import { buildScottRoutes } from './scott.ts';
+import { webHandler } from './web.ts';
 import { openApiDocument } from './openapi.ts';
 import { hostAllowed, normaliseHostEntry } from './host.ts';
 
@@ -56,6 +57,8 @@ export interface CoreOptions {
   agents?: AgentOptions;
   /** Hindsight and flygnn (step 10). */
   memory?: MemoryOptions;
+  /** The built web shell (step 11). Default: packages/web/dist in the repo. */
+  webDir?: string;
   host?: string;
   port?: number;
   /** Needed to listen on anything but loopback. */
@@ -187,9 +190,10 @@ export async function createCore(options: CoreOptions): Promise<Core> {
   state.memory = createMemory({ apps: state.apps, chain, classify: options.gatewayClassify, options: options.memory });
   state.agents = createAgents({ dataDir, gateway: state.gateway, knowledge: state.knowledge, memory: state.memory, chain, routes: () => loadRoutes(db), options: options.agents });
   await state.agents.refreshMcp();
-  const table = [...buildRoutes(state), ...buildModelRoutes(db, chain, state.gateway), ...buildKnowledgeRoutes(state.knowledge, chain), ...buildAgentRoutes(state.agents), ...buildMemoryRoutes(state.memory), ...buildScottRoutes(dataDir)];
+  const table = [...buildRoutes(state), ...buildModelRoutes(db, chain, state.gateway), ...buildKnowledgeRoutes(state.knowledge, chain), ...buildAgentRoutes(state.agents, chain), ...buildMemoryRoutes(state.memory), ...buildScottRoutes(dataDir)];
   state.openapi = openApiDocument(table, VERSION);
   const routes = table.map(compile);
+  const web = webHandler(options.webDir ?? fileURLToPath(new URL('../../web/dist', import.meta.url)));
   const ajv = new Ajv2020({ allErrors: true, strict: true });
   const bodyCheck = new Map(routes.filter((r) => r.body).map((r) => [r, ajv.compile(r.body!)]));
 
@@ -201,6 +205,7 @@ export async function createCore(options: CoreOptions): Promise<Core> {
     }
     const now = clock();
     const url = new URL(req.url ?? '/', 'http://core.invalid');
+    if (web.serve(req, res, url.pathname)) return;
     const { route, params, pathMatched } = match(routes, req.method ?? 'GET', url.pathname);
     if (!route) throw new HttpError(pathMatched ? 405 : 404, pathMatched ? 'Method not allowed.' : 'Not found.');
 

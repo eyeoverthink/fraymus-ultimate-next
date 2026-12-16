@@ -57,3 +57,5 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 `packages/memory/src/hindsight.ts` is a client for Hindsight's REST API (Vectorize AI, MIT licence); Hindsight itself runs unmodified from its official image as part of the spine stack and is not part of this repository's code.
 
 `packages/core/vendor/scott-os/` holds files built by Scott-OS-v1's `npm run vendor` (`eyeoverthink/Scott-OS-v1`, `component/`, commit named in VERSION.json), a Fraymus project by the same owner, not NOMAD code; taken from Agent Factory's vendored copy, unchanged. The fonts inside `scott-os-fonts.css` are under the SIL Open Font License 1.1. The `*.d.mts` beside them and `packages/core/src/scott.ts` were written for this repo.
+
+`packages/web/src/styles.css` starts from ai-creation-studio's `src/styles.css` (its colours, top bar, panels and segmented control), a Fraymus project by the same owner, not NOMAD code. `deploy/user-agent/box.scenarios.json` is written for fraymus-user-agent (`eyeoverthink/fraymus-user-agent`, same owner), whose scenario format it follows; nothing of it is copied here.

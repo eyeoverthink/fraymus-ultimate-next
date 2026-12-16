@@ -3,3 +3,5 @@ node_modules/
 .env
 out/
 data/
+packages/web/dist/
+packages/web/.ssr/

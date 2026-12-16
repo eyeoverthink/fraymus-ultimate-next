@@ -4,7 +4,7 @@ A modern rebuild of [Fraymus Ultimate](https://github.com/eyeoverthink/fraymus-u
 
 The full map of the original and the 16-step plan are in the Claude Doc "Fraymus Ultimate: map and modern rebuild plan".
 
-**Status: steps 1 to 10 of 16 are built.** The live checks for steps 4, 5, 7, 8, 9 and 10 still have to run on a machine with Docker or Ollama (`deploy/LIVE-CHECK.md`).
+**Status: steps 1 to 11 of 16 are built.** The live checks for steps 4, 5, 7, 8, 9, 10 and 11 still have to run on a machine with Docker or Ollama (`deploy/LIVE-CHECK.md`).
 
 ## Step 1: contracts and the catalog import
 
@@ -161,14 +161,19 @@ A retain and every flygnn write leave a `MEMORY` receipt with a digest of what w
 
 Checked here: retain then recall end to end through the core and the runtime against a Hindsight stand-in, and flygnn's `metrics:serve` checks against a real flygnn server behind the core (same numbers as flygnn's own run: `associate("rain")` 0.715, fingerprint `0d9a0796c144`, P(wet | rain) 0.814 after learning). The live run against your Hindsight is in `deploy/LIVE-CHECK.md`.
 
-## Step 11 (in progress): the web shell
+## Step 11: the web shell
 
 | Path | What it is |
 | --- | --- |
+| `packages/web/` | The shell: the AI creation studio's look (top bar, panels, its colours) with seven pages: Home (what waits, apps, memory, models, receipts), Apps (install, start, stop, update), Library (your documents and the offline library), Maps (place questions), Chat (a model route, with your documents), Approvals (what waits, with Approve or Deny and each job's signed receipts) and Workspace (Scott OS) |
+| `packages/web/src/entry-server.tsx`, `scripts/build-web.mts` | `npm run build:web`: the bundle, then each page rendered once (signed out) into its own HTML, so it reads before its script runs |
+| `packages/core/src/web.ts` | The core serves `packages/web/dist`: GET and HEAD only, nothing outside the folder, and a Content-Security-Policy that allows this origin and nothing else (inline styles only, for React and Scott OS's shadow root) |
 | `packages/core/vendor/scott-os/` | The Scott OS workspace from your `eyeoverthink/Scott-OS-v1` (commit 4dd56dc), the same vendored files Agent Factory runs, each checked against VERSION.json |
 | `packages/core/src/scott.ts` | Scott OS's server (`mountScottOS`) on `/api/scott/projects/:id/scott/*`, behind the owner sign-in, CSRF and the Host check; ledger, state and key per project in `<data>/scott-os/<id>/` |
+| `GET /api/agent/projects/:pid/jobs/:id/receipts` | A job's receipts from the verified chain, for the Approvals page |
+| `deploy/user-agent/box.scenarios.json` | fraymus-user-agent scenarios for the box |
 
-Checked: Scott-OS-v1's shared ScottHost suite passes against the core's routes (15 cases, tampering included), and an agent token, a missing CSRF token or a missing `x-scott-os` header is refused. Still to come, once the shell's packages are installed: the shell itself (Home, Apps, Library, Maps, Chat, approvals with their receipts), its component tests, and a fraymus-user-agent scenario run against a local box.
+Checked here: the shell's 10 tests (`npm run test:web`): 8 against a stand-in core, and 2 against a real core in its own process, where the page makes the owner account, a held `run_shell` shows its INTENT and HELD receipts, Approve runs it, and the Scott OS workspace loads with its chain verified. Scott-OS-v1's shared ScottHost suite passes against the core's routes. fraymus-user-agent against a local box: 4 of 4 scenarios reach their goal and a 7-page visit scores 100/100, with its HTTP driver; its browser driver needs Chromium, which can't be downloaded here (`deploy/LIVE-CHECK.md`).
 
 ## Run it
 
@@ -176,7 +181,8 @@ Needs Node 22.18 or newer (TypeScript runs directly, no build step).
 
 ```bash
 npm install
-npm run check                          # typecheck + all tests
+npm run check                          # typecheck + all tests (the core's and the web shell's)
+npm run build:web                      # the web shell into packages/web/dist; the core serves it on /
 npm start                              # the core on http://127.0.0.1:8380 (data in ./data)
 npm run import:nomad -- /path/to/fraymus-ultimate   # re-import the catalog from a checkout
 npm run eval:retrieval                 # step 8 against the saved baselines (needs Ollama with nomic-embed-text:v1.5)
