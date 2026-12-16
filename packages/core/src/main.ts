@@ -1,6 +1,8 @@
 // Starts the core: node packages/core/src/main.ts
 // FRAYMUS_DATA_DIR (default ./data), FRAYMUS_HOST (default 127.0.0.1), FRAYMUS_PORT (default 8380),
 // FRAYMUS_ALLOW_REMOTE=1 to listen on another address.
+// FRAYMUS_ALLOWED_HOSTS: comma-separated host:port names the core also answers (default: only localhost,
+// 127.0.0.1 and [::1] on its port, plus the address it is bound to).
 // FRAYMUS_INSTALLER_SOCKET: the installer's socket; without it apps can be browsed but not installed.
 // FRAYMUS_STORAGE_ROOT (default /opt/fraymus/storage): the host folder apps keep their data in.
 // FRAYMUS_APP_NETWORK (default fraymus_apps), FRAYMUS_RESERVED_PORTS (default 8380).
@@ -13,6 +15,7 @@ const core = await createCore({
   host: process.env.FRAYMUS_HOST ?? '127.0.0.1',
   port: Number(process.env.FRAYMUS_PORT ?? 8380),
   allowRemote: process.env.FRAYMUS_ALLOW_REMOTE === '1',
+  allowedHosts: (process.env.FRAYMUS_ALLOWED_HOSTS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   reservedPorts: (process.env.FRAYMUS_RESERVED_PORTS ?? '8380').split(',').map(Number),
   installer: socket
     ? {

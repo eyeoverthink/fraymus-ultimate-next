@@ -21,3 +21,5 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 | `catalog/stacks/spine.json` (config contents) | fraymus-ultimate `fraymus-spine/litellm_config.yaml`, `init-pgvector.sql`, `init-hindsight.sh` at 0cd5dbf | None; carried as file contents |
 
 `packages/receipts/src/chain.ts` is ported from the Scott OS workspace (`src/chain.ts`), a Fraymus project by the same owner; it is not NOMAD code.
+
+`packages/core/src/host.ts` is adapted from chandra-fraymus (`server/local-http.js`, `allowedHost`), a Fraymus project by the same owner; it is not NOMAD code.

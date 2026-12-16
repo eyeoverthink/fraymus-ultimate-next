@@ -17,6 +17,7 @@ import { buildRoutes, isLoopback } from './routes.ts';
 import { loadFullCatalog, type Catalog } from './catalog.ts';
 import { AppOps, type InstallerLink } from './apps.ts';
 import { openApiDocument } from './openapi.ts';
+import { hostAllowed, normaliseHostEntry } from './host.ts';
 
 const Ajv2020 = createRequire(import.meta.url)('ajv/dist/2020.js') as typeof Ajv2020Class.default;
 
@@ -36,6 +37,8 @@ export interface CoreOptions {
   port?: number;
   /** Needed to listen on anything but loopback. */
   allowRemote?: boolean;
+  /** Extra Host values ("box.lan:8380") the core answers, beside localhost, 127.0.0.1 and [::1] on its port. */
+  allowedHosts?: string[];
   sessionTtlMs?: number;
   loginMaxFailures?: number;
   loginLockMs?: number;
@@ -116,6 +119,12 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
 export async function createCore(options: CoreOptions): Promise<Core> {
   const host = options.host ?? '127.0.0.1';
   assertBindAllowed(host, options.allowRemote ?? false);
+  const allowedHosts = new Set<string>();
+  for (const entry of options.allowedHosts ?? []) {
+    const norm = normaliseHostEntry(entry);
+    if (!norm) throw new Error(`Not a host:port for allowedHosts: ${JSON.stringify(entry)}`);
+    allowedHosts.add(norm);
+  }
   const clock = options.clock ?? Date.now;
   const dataDir = resolve(options.dataDir);
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
@@ -140,6 +149,11 @@ export async function createCore(options: CoreOptions): Promise<Core> {
   const bodyCheck = new Map(routes.filter((r) => r.body).map((r) => [r, ajv.compile(r.body!)]));
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
+    // Before anything else: refuse a Host that is not this machine (DNS rebinding), see host.ts.
+    const listening = server.address() as { port: number } | null;
+    if (!hostAllowed(req.headers.host, listening?.port ?? options.port ?? 8380, { boundHost: host, allowed: allowedHosts })) {
+      throw new HttpError(403, 'This service only answers requests addressed to this machine.');
+    }
     const now = clock();
     const url = new URL(req.url ?? '/', 'http://core.invalid');
     const { route, params, pathMatched } = match(routes, req.method ?? 'GET', url.pathname);

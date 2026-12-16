@@ -7,3 +7,4 @@ export { isLoopback } from './routes.ts';
 export { loadCatalog, loadFullCatalog, secretRefs, fillSecrets } from './catalog.ts';
 export { AppOps, imageBase } from './apps.ts';
 export type { InstallerLink, Job, JobStep } from './apps.ts';
+export { hostAllowed, normaliseHostEntry } from './host.ts';
