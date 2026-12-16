@@ -50,6 +50,10 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 | `packages/machine/src/context.ts` | fraymus-ultimate `admin/app/services/context_window_service.ts` at 0cd5dbf | Cap and measured windows from the profile (was `ai.contextWindow` and `NOMAD_CONTEXT_OVERRIDES`); memory from the detected card or the profile's RAM share |
 | `apps/ouroboros-media/media.py` (`font`) | fraymus-ultimate `fraymus-ouroboros/apps/media.py` at 0cd5dbf | Fonts found on Linux, macOS and through WINDIR instead of fixed drive-letter paths |
 
+| `packages/migrate/test/fixtures/nomad-install.sql` | Made by fraymus-ultimate's own `admin/database/migrations/*`, `database/seeders/service_seeder.ts`, models and `ChatService` at 0cd5dbf, run on MariaDB 10.11 and dumped with mariadb-dump | None. Test fixture; the used box's apps, settings and chats were added by `make-fixture.seeder.ts.txt` beside it |
+| `packages/migrate/src/nomad.ts` | fraymus-ultimate's table layouts (`services`, `kv_store`, `chat_sessions`, `chat_messages` migrations) and `admin/app/controllers/system_controller.ts` (custom apps, link tiles) at 0cd5dbf | Rewritten as a reader of a dump; custom apps go through this repo's `rowToManifest` |
+| `deploy/install.sh` | fraymus-ultimate `install/install_nomad.sh` at 0cd5dbf (what it set up) | Rewritten: never deletes data, doesn't install Docker through a piped script, no debug, pinned images, core started before the installer |
+
 `packages/receipts/src/chain.ts` is ported from the Scott OS workspace (`src/chain.ts`), a Fraymus project by the same owner; it is not NOMAD code.
 
 `packages/core/src/host.ts` is adapted from chandra-fraymus (`server/local-http.js`, `allowedHost`), a Fraymus project by the same owner; it is not NOMAD code.

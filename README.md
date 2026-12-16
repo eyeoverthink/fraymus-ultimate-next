@@ -4,7 +4,7 @@ A modern rebuild of [Fraymus Ultimate](https://github.com/eyeoverthink/fraymus-u
 
 The full map of the original and the 16-step plan are in the Claude Doc "Fraymus Ultimate: map and modern rebuild plan".
 
-**Status: steps 1 to 13 of 16 are built.** The live checks for steps 4, 5, 7, 8, 9, 10, 11, 12 and 13 still have to run on a machine with Docker or Ollama (`deploy/LIVE-CHECK.md`).
+**Status: steps 1 to 14 of 16 are built.** The live checks for steps 4, 5, 7, 8, 9, 10, 11, 12, 13 and 14 still have to run on a machine with Docker or Ollama (`deploy/LIVE-CHECK.md`).
 
 ## Step 1: contracts and the catalog import
 
@@ -200,6 +200,19 @@ Everything that differs from one machine to the next is in one file, `machine.js
 
 Checked here: 641 tests pass (2 skipped), including the original's GPU and AMD override tests and a scan of every file in the repo; `npm run check:fresh` passes on this Linux workspace (no GPU, so the CPU path). Not checked here: a real NVIDIA or AMD card, and whether Ollama's ROCm image tag matches the CPU one (`deploy/LIVE-CHECK.md`, step 13).
 
+## Step 14: installer and migration
+
+| Path | What it is |
+| --- | --- |
+| `deploy/install.sh` | Installs the box, or brings it up to date when run again. It never deletes anything: it only makes missing folders and writes a missing machine profile, so data, keys, chats and an edited profile stay as they are. It doesn't install Docker by piping a script; it stops and says how. It starts the core before the installer, so the installer finds the core's key. `--import nomad.sql` brings over an old box |
+| `Dockerfile` | Every download pinned: the Node base image, the Docker CLI and the compose plugin by digest (no more unpinned `apk add`), npm packages by the lockfile; `NODE_ENV=production` |
+| `packages/migrate/` | Reads a dump of an old box's MySQL database (mysqldump or mariadb-dump, either layout) without a database server: the apps it had installed, custom apps as `fraymus-app/1` manifests, dashboard links, its settings and its chat history with each answer's sources |
+| `POST /api/import/nomad`, `GET /api/import`, `POST /api/import/apps/install` (owner) | Import a dump (the same dump twice is refused), see what came over and what happens to each app, then install the old box's catalog apps (dependencies first, one job after another). The old remote Ollama becomes the Ollama provider's address; the context cap, AMD override and flash attention come back as lines for `machine.json`. Custom apps are listed with the reason, since the new box installs only catalog and verified apps |
+| `GET/PUT /api/settings`, `/api/chats`, `GET /api/links` (owner) | Settings, saved chats (with their sources) and dashboard links now live in the core's database |
+| `scripts/import-install.mts` | The same import from the command line, with the core stopped (the install script runs it for you) |
+
+Checked here: the dump in `packages/migrate/test/fixtures` is real. I ran the original's own 51 migrations and its seeder on MariaDB 10.11, added a used box's apps, settings and chats through its own models and chat service, and dumped it. Importing it gives the same installed apps, every setting, and both chats with all 5 messages, times and sources, checked against what the database itself returned. Running `install.sh` twice against a stand-in Docker keeps every file byte for byte; 654 tests pass (2 skipped). Not checked here: a real Docker install and a dump from your own box (`deploy/LIVE-CHECK.md`, step 14). The Chat page doesn't list saved chats yet; the routes are there.
+
 ## Run it
 
 Needs Node 22.18 or newer (TypeScript runs directly, no build step).
@@ -209,6 +222,7 @@ npm install
 npm run check                          # typecheck + all tests (the core's and the web shell's)
 npm run build:web                      # the web shell into packages/web/dist; the core serves it on /
 npm run test:media                     # step 12's renderer (Python 3.11+, Pillow, pytest, FFmpeg)
+sudo deploy/install.sh                 # install with Docker, or re-run to update (never deletes data; --import nomad.sql to bring over an old box)
 npm run machine -- init /etc/fraymus/machine.json   # this machine's profile (paths, GPU, Ollama, context)
 npm start                              # the core on http://127.0.0.1:8380 (data in ./data, or the profile's paths.data with FRAYMUS_MACHINE)
 npm run check:fresh                    # step 13: a fresh Linux install, checked for machine-specific paths

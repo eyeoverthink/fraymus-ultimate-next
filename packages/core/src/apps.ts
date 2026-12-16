@@ -377,7 +377,7 @@ export class AppOps {
    * chain is not left half installed by a check that was bound to fail. The installer checks
    * again; it is the one that decides.
    */
-  private checkBeforeStart(order: AppManifest[], force: boolean) {
+  checkBeforeStart(order: AppManifest[], force: boolean) {
     const missing = order.flatMap((m) => this.missingSecrets(m).map((n) => `${secretScope(m)}/${n}`));
     if (missing.length) throw new HttpError(409, `Set these secrets first: ${[...new Set(missing)].join(', ')}.`);
     const storageRoot = this.needLink().storageRoot;

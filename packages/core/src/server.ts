@@ -24,6 +24,7 @@ import { buildAgentRoutes, createAgents, type AgentOptions, type AgentState } fr
 import { buildMemoryRoutes, createMemory, type MemoryOptions, type MemoryState } from './memory.ts';
 import { buildScottRoutes } from './scott.ts';
 import { buildMachineRoutes, createMachineState, type MachineState } from './machine.ts';
+import { buildImportRoutes, createImports, type ImportsState } from './imports.ts';
 import { DEFAULT_PROFILE, resolveMachine, type Machine } from '../../machine/src/index.ts';
 import { webHandler } from './web.ts';
 import { openApiDocument } from './openapi.ts';
@@ -89,6 +90,7 @@ export interface CoreState {
   agents: AgentState;
   memory: MemoryState;
   machine: MachineState;
+  imports: ImportsState;
   openapi: ReturnType<typeof openApiDocument>;
   opts: Required<Pick<CoreOptions, 'sessionTtlMs'>> & { version: string };
 }
@@ -189,6 +191,7 @@ export async function createCore(options: CoreOptions): Promise<Core> {
     agents: null as unknown as AgentState,
     memory: null as unknown as MemoryState,
     machine: null as unknown as MachineState,
+    imports: null as unknown as ImportsState,
     openapi: null as unknown as CoreState['openapi'],
     opts: { sessionTtlMs: options.sessionTtlMs ?? 12 * 60 * 60_000, version: VERSION },
   };
@@ -202,9 +205,10 @@ export async function createCore(options: CoreOptions): Promise<Core> {
     classify: options.gatewayClassify,
     fetch: options.knowledge?.fetch,
   });
+  state.imports = createImports({ db, chain, apps: state.apps, catalogIds: () => state.catalog.map((a) => a.id) });
   state.agents = createAgents({ dataDir, gateway: state.gateway, knowledge: state.knowledge, memory: state.memory, chain, routes: () => loadRoutes(db), options: options.agents });
   await state.agents.refreshMcp();
-  const table = [...buildRoutes(state), ...buildModelRoutes(db, chain, state.gateway), ...buildKnowledgeRoutes(state.knowledge, chain), ...buildAgentRoutes(state.agents, chain), ...buildMemoryRoutes(state.memory), ...buildMachineRoutes(state.machine), ...buildScottRoutes(dataDir)];
+  const table = [...buildRoutes(state), ...buildModelRoutes(db, chain, state.gateway), ...buildKnowledgeRoutes(state.knowledge, chain), ...buildAgentRoutes(state.agents, chain), ...buildMemoryRoutes(state.memory), ...buildMachineRoutes(state.machine), ...buildImportRoutes(db, state.imports), ...buildScottRoutes(dataDir)];
   state.openapi = openApiDocument(table, VERSION);
   const routes = table.map(compile);
   const web = webHandler(options.webDir ?? fileURLToPath(new URL('../../web/dist', import.meta.url)));

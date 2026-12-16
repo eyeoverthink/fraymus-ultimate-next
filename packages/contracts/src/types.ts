@@ -189,7 +189,8 @@ export type ReceiptType =
   /** A document added to, removed from or switched on or off in the knowledge base. */
   | 'KNOWLEDGE'
   /** A fact stored in the shared long-term memory, or a write to the association network (digests only). */
-  | 'MEMORY';
+  | 'MEMORY'
+  | 'IMPORT';
 
 /** fraymus-receipt/1: one signed record on the proof chain (Scott OS TimelineRecord shape). */
 export interface Receipt {

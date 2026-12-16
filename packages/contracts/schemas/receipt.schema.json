@@ -38,7 +38,8 @@
         "STOP",
         "ACCESS",
         "KNOWLEDGE",
-        "MEMORY"
+        "MEMORY",
+        "IMPORT"
       ]
     },
     "what": {

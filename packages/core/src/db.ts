@@ -78,6 +78,61 @@ const MIGRATIONS: string[] = [
    );
    INSERT INTO model_routes (name, local_only, targets_json, updated_at)
      VALUES ('fraymus-local', 1, '[{"provider":"ollama","model":"llama3.1:8b"}]', 0);`,
+  // Step 14: settings, chat history and dashboard links (the original kept them in MySQL), and what
+  // an import from an existing box brought over. origin names the old row ("nomad:<dump>:<id>"),
+  // so importing the same rows twice never makes copies.
+  `CREATE TABLE settings (
+     key TEXT PRIMARY KEY,
+     value TEXT,
+     source TEXT NOT NULL,
+     updated_at INTEGER NOT NULL
+   );
+   CREATE TABLE chat_sessions (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     title TEXT NOT NULL,
+     model TEXT,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL,
+     origin TEXT UNIQUE
+   );
+   CREATE TABLE chat_messages (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     session_id INTEGER NOT NULL REFERENCES chat_sessions(id) ON DELETE CASCADE,
+     role TEXT NOT NULL CHECK (role IN ('system', 'user', 'assistant')),
+     content TEXT NOT NULL,
+     sources_json TEXT,
+     created_at TEXT NOT NULL,
+     origin TEXT UNIQUE
+   );
+   CREATE INDEX chat_messages_session ON chat_messages (session_id, id);
+   CREATE TABLE home_links (
+     id TEXT PRIMARY KEY,
+     name TEXT NOT NULL,
+     url TEXT NOT NULL,
+     description TEXT,
+     icon TEXT,
+     color TEXT
+   );
+   CREATE TABLE imports (
+     id TEXT PRIMARY KEY,
+     kind TEXT NOT NULL,
+     digest TEXT NOT NULL UNIQUE,
+     at INTEGER NOT NULL,
+     who TEXT NOT NULL,
+     report_json TEXT NOT NULL
+   );
+   CREATE TABLE imported_apps (
+     app_id TEXT PRIMARY KEY,
+     import_id TEXT NOT NULL REFERENCES imports(id),
+     kind TEXT NOT NULL,
+     name TEXT NOT NULL,
+     old_image TEXT NOT NULL,
+     old_status TEXT NOT NULL,
+     custom_url TEXT,
+     auto_update INTEGER NOT NULL,
+     manifest TEXT,
+     note TEXT
+   );`,
 ];
 
 export function openDb(file: string): Db {

@@ -237,3 +237,31 @@ Then install the AI Assistant (Ollama) from Apps, and:
 
 Passing: `check:fresh` ends with every line PASS, the card is the one you expect, and nothing anywhere names a Windows drive (`npm run machine -- check` exits 0).
 
+# Step 14 live check: install twice, and bring over your old box
+
+On a Linux machine with Docker (the VPS, or a Linux VM on the Mac):
+
+```bash
+sudo deploy/install.sh                     # first install; open http://127.0.0.1:8380 and make the owner
+sudo deploy/install.sh                     # again: "Kept your machine profile", and the owner can still sign in
+```
+
+Then on the old Fraymus Ultimate box (WSL2 on the PC):
+
+```bash
+docker exec nomad_mysql sh -c 'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" nomad' > nomad.sql
+```
+
+Copy `nomad.sql` over, and on the new box:
+
+```bash
+sudo deploy/install.sh --import nomad.sql --old-storage /opt/project-nomad/storage
+sudo deploy/install.sh --import nomad.sql   # again: "imported before; nothing changed"
+```
+
+Passing: the import lists the apps your old box had, Settings has its values, `GET /api/chats` has its
+chats with their messages, and `POST /api/import/apps/install` installs the same catalog apps. If you
+want the new box to keep using the old box's files (the Wikipedia library, maps, Jellyfin media), set
+`paths.storage` in `/opt/fraymus/config/machine.json` to the old storage folder before installing the
+apps, and stop the old box's containers first so the names are free.
+

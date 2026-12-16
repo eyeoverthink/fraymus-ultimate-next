@@ -1,0 +1,56 @@
+// Scratch only: a box someone has used, made through the original's own models and services.
+import { BaseSeeder } from '@adonisjs/lucid/seeders'
+import Service from '#models/service'
+import KVStore from '#models/kv_store'
+import { ChatService } from '#services/chat_service'
+import SystemController from '#controllers/system_controller'
+
+export default class extends BaseSeeder {
+  async run() {
+    for (const name of ['nomad_kiwix_server', 'nomad_qdrant', 'nomad_ollama', 'nomad_jellyfin', 'nomad_flatnotes']) {
+      await Service.query().where('service_name', name).update({ installed: true, installation_status: 'idle' })
+    }
+    await Service.query().where('service_name', 'nomad_jellyfin').update({ custom_url: 'https://jellyfin.home.lan', auto_update_enabled: true })
+    await Service.query().where('service_name', 'nomad_flatnotes').update({ installation_status: 'error' })
+
+    const { containerConfig, uiLocation } = (SystemController.prototype as any).buildCustomContainerConfig.call({}, {
+      ports: [{ container: 3001, host: 3001 }],
+      volumes: [{ host_path: '/opt/project-nomad/storage/uptime', container_path: '/app/data' }],
+      env: ['TZ=America/Los_Angeles'],
+      memory_mb: 512,
+    })
+    await Service.create({
+      service_name: 'nomad_custom_uptime_board', friendly_name: 'Uptime board', container_image: 'louislam/uptime-kuma:1.23.16',
+      container_config: JSON.stringify(containerConfig), ui_location: uiLocation, icon: 'IconBrandDocker', installed: true,
+      installation_status: 'idle', is_dependency_service: false, is_custom: true, category: 'custom', depends_on: null,
+    })
+    await Service.create({
+      service_name: 'nomad_link_nas', container_image: '', container_config: null, friendly_name: 'NAS', description: 'The NAS in the closet',
+      icon: 'IconServer', display_order: 90, installed: true, installation_status: 'idle', is_dependency_service: false, ui_location: null,
+      custom_url: 'http://192.168.1.20:5000', is_custom: false, is_user_modified: true, is_link_tile: true, link_color: '#3b82f6', category: 'Links',
+    })
+
+    await KVStore.setValue('chat.lastModel', 'llama3.1:8b')
+    await KVStore.setValue('ai.remoteOllamaUrl', 'http://192.168.1.50:11434')
+    await KVStore.setValue('ai.assistantCustomName', 'Maestro')
+    await KVStore.setValue('rag.minRelevance', '0.6')
+    await KVStore.setValue('rag.enabled', true)
+    await KVStore.setValue('library.groundAnswers', false)
+    await KVStore.setValue('ai.ollamaFlashAttention', false)
+    await KVStore.setValue('ai.amdHsaOverride', '11.0.0')
+    await KVStore.setValue('ai.contextWindow', '16384')
+    await KVStore.setValue('ui.theme', 'dark')
+    await KVStore.setValue('ui.hasVisitedEasySetup', true)
+
+    const chats = new ChatService(null as any)
+    const a = await chats.createSession('Water filter for the cabin', 'llama3.1:8b')
+    await chats.addMessage(a.id, 'user', 'How long does a ceramic filter last?')
+    await chats.addMessage(a.id, 'assistant', 'Most ceramic candles treat about 7,500 litres — check the "gauge" after each cleaning.\nReplace it when it no longer fits the gauge.', [
+      { title: 'Water purification', source: 'wikipedia_en_100_mini_2026-01.zim/A/Water_purification', quoted: true, quote: 'Ceramic filters can be cleaned and reused.' },
+    ])
+    const b = await chats.createSession('Trail to the ridge 🏔️', 'qwen3:14b')
+    await chats.addMessage(b.id, 'system', 'You are Maestro.')
+    await chats.addMessage(b.id, 'user', "What's the elevation gain? It's O'Brien's route.")
+    await chats.addMessage(b.id, 'assistant', 'About 640 m from the trailhead; the last 2 km are the steepest.')
+  }
+}
