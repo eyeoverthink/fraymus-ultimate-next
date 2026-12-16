@@ -214,3 +214,26 @@ FRAYMUS_VOICE_URL=http://127.0.0.1:8380 FRAYMUS_VOICE_TOKEN_FILE=~/agent.token n
 
 Passing: `hello.wav` plays, and the media tests pass with the real voice (use the model name your
 Speaches lists under `/v1/models`).
+
+# Step 13 live check: the machine profile on a machine with a GPU
+
+On each machine (your Mac's Linux VM or the VPS, and the PC with the graphics card):
+
+```bash
+npm run machine -- detect                                    # what it finds, and which card GPU apps get
+sudo mkdir -p /opt/fraymus/config
+sudo npm run machine -- init /opt/fraymus/config/machine.json --name "$(hostname)"
+npm run machine -- check /opt/fraymus/config/machine.json
+npm run check:fresh                                          # a fresh install in a throwaway folder
+docker compose -f deploy/compose.yml up -d --build           # both containers read /opt/fraymus/config
+docker logs fraymus_installer | head -3                      # "GPU apps run on nvidia" (or amd, or cpu) and why
+```
+
+Then install the AI Assistant (Ollama) from Apps, and:
+
+- NVIDIA: `docker exec nomad_ollama nvidia-smi` lists the card, and `docker logs nomad_ollama` shows CUDA.
+- AMD: the container runs `ollama/ollama:0.33.3-rocm` (check that tag exists on Docker Hub first; if Ollama names it differently, change `gpuImages.amd` in `packages/import-nomad/src/additions.ts` and re-import), `docker logs nomad_ollama` shows ROCm, and a 780M gets `HSA_OVERRIDE_GFX_VERSION=11.0.0`.
+- Every machine: `curl -s http://127.0.0.1:8380/api/machine` (signed in) shows the same card from the core and the installer, and `docker inspect nomad_ollama` has `OLLAMA_CONTEXT_LENGTH` from the profile.
+
+Passing: `check:fresh` ends with every line PASS, the card is the one you expect, and nothing anywhere names a Windows drive (`npm run machine -- check` exits 0).
+

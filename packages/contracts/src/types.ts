@@ -64,7 +64,12 @@ export interface AppManifest {
   stack?: string | null;
   /** Secrets the env refers to as ${secret:NAME}. */
   secrets?: AppSecret[];
-  gpu?: 'nvidia' | null;
+  /** nvidia: needs an NVIDIA card. any: NVIDIA, AMD (ROCm) or CPU, whatever the machine profile found. */
+  gpu?: 'nvidia' | 'any' | null;
+  /** Images to run instead of image on a given card (Ollama's ROCm build on AMD). */
+  gpuImages?: { amd?: string };
+  /** ollama: the installer adds the machine profile's Ollama settings. */
+  tuning?: 'ollama' | null;
   healthcheck?: AppHealthcheck | null;
   /** One-off step in a throwaway container of the same image before the app starts. */
   prepare?: { command: string[]; user: string | null } | null;
@@ -235,4 +240,14 @@ export interface SignedPlan {
   plan: InstallPlan;
   keyId: string;
   signature: string;
+}
+
+/** fraymus-machine/1: what differs from one machine to the next. Anything left out takes the default. */
+export interface MachineProfileFile {
+  schema: 'fraymus-machine/1';
+  name?: string;
+  paths?: { data?: string; storage?: string };
+  gpu?: { use?: 'auto' | 'nvidia' | 'amd' | 'none'; amdHsaOverride?: string | null };
+  ollama?: { contextLength?: number; flashAttention?: boolean; kvCacheType?: 'f16' | 'q8_0' | 'q4_0'; keepAlive?: string };
+  context?: { cap?: number | null; overrides?: Record<string, number>; cpuRamShare?: number };
 }

@@ -1,10 +1,13 @@
 // Starts the core: node packages/core/src/main.ts
-// FRAYMUS_DATA_DIR (default ./data), FRAYMUS_HOST (default 127.0.0.1), FRAYMUS_PORT (default 8380),
+// FRAYMUS_MACHINE (default /etc/fraymus/machine.json): the machine profile (fraymus-machine/1) with this machine's
+// data folder, storage root, GPU choice, Ollama settings and context sizes; a missing file means the defaults.
+// The variables below override it (the box's compose file uses them for paths inside the containers).
+// FRAYMUS_DATA_DIR (default: the profile's paths.data, or ./data with no profile), FRAYMUS_HOST (default 127.0.0.1), FRAYMUS_PORT (default 8380),
 // FRAYMUS_ALLOW_REMOTE=1 to listen on another address.
 // FRAYMUS_ALLOWED_HOSTS: comma-separated host:port names the core also answers (default: only localhost,
 // 127.0.0.1 and [::1] on its port, plus the address it is bound to).
 // FRAYMUS_INSTALLER_SOCKET: the installer's socket; without it apps can be browsed but not installed.
-// FRAYMUS_STORAGE_ROOT (default /opt/fraymus/storage): the host folder apps keep their data in.
+// FRAYMUS_STORAGE_ROOT (default: the profile's paths.storage, /opt/fraymus/storage): the host folder apps keep their data in.
 // FRAYMUS_APP_NETWORK (default fraymus_apps), FRAYMUS_RESERVED_PORTS (default 8380).
 // FRAYMUS_GATE_PUBLIC_KEY (or FRAYMUS_GATE_PUBLIC_KEY_FILE): the agent-exam-platform gate keys
 // (base64, comma-separated) whose PASS lets an app from your own repos install.
@@ -18,13 +21,17 @@
 // bank fraymus; the fraymus_flygnn app).
 import { readFileSync } from 'node:fs';
 import { createCore } from './server.ts';
-import { sendPlan } from '../../installer/src/http.ts';
+import { installerHealth, sendPlan } from '../../installer/src/http.ts';
+import { loadMachine, systemProbe } from '../../machine/src/index.ts';
 
 const socket = process.env.FRAYMUS_INSTALLER_SOCKET;
 const gateKeyText = process.env.FRAYMUS_GATE_PUBLIC_KEY ?? (process.env.FRAYMUS_GATE_PUBLIC_KEY_FILE ? readFileSync(process.env.FRAYMUS_GATE_PUBLIC_KEY_FILE, 'utf8') : '');
 const gateKeys = gateKeyText.split(/[,\s]+/).filter(Boolean);
+// The core has no Docker socket, so it cannot ask about the NVIDIA runtime; the installer decides that for real.
+const machine = loadMachine(process.env.FRAYMUS_MACHINE ?? '/etc/fraymus/machine.json', systemProbe({ docker: false }));
 const core = await createCore({
-  dataDir: process.env.FRAYMUS_DATA_DIR ?? 'data',
+  machine,
+  dataDir: process.env.FRAYMUS_DATA_DIR ?? (machine.file ? machine.profile.paths.data : 'data'),
   host: process.env.FRAYMUS_HOST ?? '127.0.0.1',
   port: Number(process.env.FRAYMUS_PORT ?? 8380),
   allowRemote: process.env.FRAYMUS_ALLOW_REMOTE === '1',
@@ -55,17 +62,19 @@ const core = await createCore({
   },
   installer: socket
     ? {
-        storageRoot: process.env.FRAYMUS_STORAGE_ROOT ?? '/opt/fraymus/storage',
+        storageRoot: process.env.FRAYMUS_STORAGE_ROOT ?? machine.profile.paths.storage,
         network: process.env.FRAYMUS_APP_NETWORK ?? 'fraymus_apps',
         async send(signed) {
           const { status, outcome } = await sendPlan(socket, signed);
           if (!outcome || typeof outcome.status !== 'string') throw new Error(`The installer answered HTTP ${status} without an outcome.`);
           return outcome;
         },
+        health: () => installerHealth(socket),
       }
     : null,
 });
 const { url } = await core.listen();
 const setup = core.state.db.prepare('SELECT COUNT(*) AS n FROM users').get() as { n: number };
+console.log(`Machine: ${machine.file ?? 'default profile'}; GPU apps would run on ${machine.decision.accel}`);
 console.log(`Fraymus core listening on ${url}${setup.n === 0 ? ' — no owner yet: POST /api/setup from this machine' : ''}${socket ? '' : ' (no installer: apps are read-only)'}`);
 for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => void core.close().then(() => process.exit(0)));

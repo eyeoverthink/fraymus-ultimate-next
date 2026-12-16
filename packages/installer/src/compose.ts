@@ -1,6 +1,7 @@
 // One app manifest to one Compose project. JSON is valid YAML, so the file is written as JSON.
 
 import type { AppManifest } from '../../contracts/src/types.ts';
+import type { ComposeMachine } from '../../machine/src/profile.ts';
 import { normalizeStorageRoot } from './guard.ts';
 
 export interface ComposeOptions {
@@ -8,6 +9,23 @@ export interface ComposeOptions {
   /** Docker network every app joins (made by the box's own compose file). */
   network: string;
   planId?: string;
+  /**
+   * This machine, from its profile and detection (step 13). Without it an nvidia app still gets the
+   * NVIDIA reservation (the step 4 behaviour) and an app with gpu "any" runs on the CPU.
+   */
+  machine?: ComposeMachine;
+}
+
+/** ROCm needs the kernel fusion driver and the DRM devices; Docker expands /dev/dri to every card in it. */
+export const AMD_DEVICES = ['/dev/kfd:/dev/kfd', '/dev/dri:/dev/dri'];
+const NVIDIA_RESERVATION = { resources: { reservations: { devices: [{ driver: 'nvidia', count: 'all', capabilities: ['gpu'] }] } } };
+
+/** What an app gets on this machine: the NVIDIA card, the AMD card through ROCm, or the CPU. */
+export function accelFor(m: AppManifest, machine: ComposeMachine | undefined): 'nvidia' | 'amd' | 'cpu' {
+  if (!m.gpu) return 'cpu';
+  if (!machine) return m.gpu === 'nvidia' ? 'nvidia' : 'cpu';
+  if (m.gpu === 'nvidia') return machine.accel === 'nvidia' ? 'nvidia' : 'cpu';
+  return machine.accel;
 }
 
 /** Compose reads ${NAME} in values as a variable; $$ is a literal dollar sign. */
@@ -39,11 +57,23 @@ export function manifestToCompose(m: AppManifest, opts: ComposeOptions): Compose
     const src = literal(v.source.split('${storage}').join(root));
     return v.mode ? `${src}:${v.target}:${v.mode}` : `${src}:${v.target}`;
   });
-  const environment = m.env.length ? Object.fromEntries(m.env.map((e) => [e.name, literal(e.value)])) : undefined;
+  const accel = accelFor(m, opts.machine);
+  const envPairs: [string, string][] = m.env.map((e) => [e.name, e.value]);
+  // The machine profile's Ollama settings, under whatever the manifest sets itself.
+  if (m.tuning === 'ollama') {
+    const tuned = { ...(opts.machine?.ollamaEnv ?? {}) };
+    if (accel !== 'amd') {
+      delete tuned.HSA_OVERRIDE_GFX_VERSION;
+      delete tuned.OLLAMA_IGPU_ENABLE;
+    }
+    for (const [k, v] of Object.entries(tuned)) if (!envPairs.some(([n]) => n === k)) envPairs.push([k, v]);
+  }
+  const environment = envPairs.length ? Object.fromEntries(envPairs.map(([k, v]) => [k, literal(v)])) : undefined;
+  const image = accel === 'amd' && m.gpuImages?.amd ? m.gpuImages.amd : m.image;
   const labels = { 'fraymus.app': m.id, ...(opts.planId ? { 'fraymus.plan': opts.planId } : {}) };
 
   const service: Record<string, unknown> = {
-    image: literal(m.image),
+    image: literal(image),
     container_name: m.id,
     restart: m.restart,
     labels,
@@ -60,9 +90,8 @@ export function manifestToCompose(m: AppManifest, opts: ComposeOptions): Compose
   if (typeof user === 'string') service.user = literal(user);
   if (m.hostGateway) service.extra_hosts = ['host.docker.internal:host-gateway'];
   if (m.shmSizeMB) service.shm_size = `${m.shmSizeMB}m`;
-  if (m.gpu === 'nvidia') {
-    service.deploy = { resources: { reservations: { devices: [{ driver: 'nvidia', count: 'all', capabilities: ['gpu'] }] } } };
-  }
+  if (accel === 'nvidia') service.deploy = NVIDIA_RESERVATION;
+  if (accel === 'amd') service.devices = AMD_DEVICES;
   if (m.healthcheck) {
     const h = m.healthcheck;
     service.healthcheck = {
@@ -92,7 +121,7 @@ export function manifestToCompose(m: AppManifest, opts: ComposeOptions): Compose
   // The prepare step: same image, volumes and env, run to the end before the app starts.
   if (m.prepare) {
     const prep: Record<string, unknown> = {
-      image: literal(m.image),
+      image: literal(image),
       entrypoint: m.prepare.command.map(literal),
       restart: 'no',
       labels: { ...labels, 'fraymus.prepare': 'true' },

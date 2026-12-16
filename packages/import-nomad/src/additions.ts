@@ -36,6 +36,16 @@ export const ADDITIONS: Record<string, Partial<AppManifest>> = {
   nomad_jellyfin: {
     prepare: { command: ['sh', '-c', "mkdir -p '/media/Movies' '/media/TV Shows' '/media/Music' '/media/Photos'"], user: null },
   },
+  // The GPU branch of DockerService's install (step 13): NVIDIA's reservation, or ROCm's own Ollama
+  // build with /dev/kfd and /dev/dri on AMD, or the CPU; plus the Ollama env it set (OLLAMA_NO_CLOUD,
+  // flash attention, KV cache, context floor, and HSA_OVERRIDE_GFX_VERSION / OLLAMA_IGPU_ENABLE on
+  // AMD). The installer fills these in from the machine profile; the original read them from its
+  // KV store, install-time marker files and constants.
+  nomad_ollama: {
+    gpu: 'any',
+    gpuImages: { amd: 'ollama/ollama:0.33.3-rocm' },
+    tuning: 'ollama',
+  },
   // _resolveHomeboxPepper: a random pepper made once and kept (Homebox crash-loops without one).
   nomad_homebox: {
     secrets: [{ name: 'HBOX_AUTH_API_KEY_PEPPER', generate: true, optional: false, description: 'Homebox API key pepper, made once and kept.' }],
@@ -48,7 +58,6 @@ export const NOT_YET = {
   nomad_calibreweb: 'Seeding an empty Calibre library needs the metadata.db file the admin image bundles; it will come with content sources.',
   nomad_vaultwarden: 'Its self-signed HTTPS certificate is made with openssl, which the Vaultwarden image does not have.',
   nomad_meshcore_web: 'Same as Vaultwarden: a self-signed certificate and an nginx file made outside the image.',
-  nomad_ollama: 'GPU detection (NVIDIA, or AMD with ROCm) is a later step; the manifest runs on CPU.',
 };
 
 /** The manifest with its additions: new fields go in before dockerExtra; env is appended to. */

@@ -16,6 +16,7 @@ import { verifyPlan, ReplayGuard } from './plan.ts';
 import { evaluateManifest } from './guard.ts';
 import { manifestToCompose, networkFor, projectName } from './compose.ts';
 import { composeArgs, type ComposeRunner } from './runner.ts';
+import type { ComposeMachine } from '../../machine/src/profile.ts';
 
 export interface InstallerOptions {
   /** Raw Ed25519 public key (base64) of the core: the only signer the installer obeys. */
@@ -25,6 +26,8 @@ export interface InstallerOptions {
   runner: ComposeRunner;
   /** Host ports the box itself uses. */
   reservedPorts?: number[];
+  /** This machine, from its profile and detection: which card GPU apps get, and Ollama's settings. */
+  machine?: ComposeMachine;
   clock?: () => number;
   sleep?: (ms: number) => Promise<void>;
   /** How long a container without a health check must stay running to count as up (original: 5 s). */
@@ -127,6 +130,10 @@ export class Installer {
       if (plan.action === 'update' && !installed) return refuse([`${plan.appId} is not installed.`]);
       const g = evaluateManifest(plan.app as AppManifest, { storageRoot: plan.storageRoot, reservedPorts: this.opts.reservedPorts });
       warnings = g.warnings;
+      const app = plan.app as AppManifest;
+      if (app.gpu === 'nvidia' && this.opts.machine && this.opts.machine.accel !== 'nvidia') {
+        g.blocked.push(`${plan.appId} needs an NVIDIA card with the NVIDIA Container Toolkit; this machine's profile found ${this.opts.machine.accel === 'amd' ? 'an AMD card' : 'no usable NVIDIA card'}.`);
+      }
       if (g.blocked.length) return refuse(g.blocked, warnings);
       if (g.warnings.length && !plan.force) return refuse(['The plan has warnings the owner has not accepted.'], warnings);
     } else if (!installed) {
@@ -219,7 +226,7 @@ export class Installer {
     if (net) return failed([net]);
     mkdirSync(this.dir(app.id), { recursive: true, mode: 0o700 });
     const file = this.composeFile(app.id);
-    const text = JSON.stringify(manifestToCompose(app, { storageRoot: plan.storageRoot, network: plan.network, planId: plan.id }), null, 2) + '\n';
+    const text = JSON.stringify(manifestToCompose(app, { storageRoot: plan.storageRoot, network: plan.network, planId: plan.id, machine: this.opts.machine }), null, 2) + '\n';
     this.write(file, text);
     const cfg = await this.opts.runner.run(composeArgs.config(projectName(app.id), file));
     if (cfg.code !== 0) {
@@ -227,7 +234,7 @@ export class Installer {
       return failed(['docker compose did not accept the app.'], cfg.stderr);
     }
     const run = await this.upAndCheck(app.id, app.healthcheck?.startPeriodSec ?? 0);
-    if (run.ok) return { ...base, ok: true, status: 'done', reasons: [], image: app.image, output: run.output };
+    if (run.ok) return { ...base, ok: true, status: 'done', reasons: [], image: this.imageIn(text, app.id) ?? app.image, output: run.output };
     // Port of _cleanupFailedInstallation: take the half-made app away so it can be tried again. Its data stays.
     await this.opts.runner.run(composeArgs.down(projectName(app.id), file));
     renameSync(file, join(this.dir(app.id), 'compose.failed.json'));
@@ -251,17 +258,17 @@ export class Installer {
 
     const net = await this.ensureNetwork(app, plan.network);
     if (net) return nothingChanged([net]);
-    const next = JSON.stringify(manifestToCompose(app, { storageRoot: plan.storageRoot, network: plan.network, planId: plan.id }), null, 2) + '\n';
+    const next = JSON.stringify(manifestToCompose(app, { storageRoot: plan.storageRoot, network: plan.network, planId: plan.id, machine: this.opts.machine }), null, 2) + '\n';
     this.write(file, next);
     const cfg = await runner.run(composeArgs.config(project, file));
     if (cfg.code !== 0) return nothingChanged(['docker compose did not accept the update.'], cfg.stderr);
     // Step 1 of the original: pull first, while the old version keeps running.
     const pull = await runner.run(composeArgs.pull(project, file));
-    if (pull.code !== 0) return nothingChanged([`Could not pull ${app.image}.`], pull.stderr);
+    if (pull.code !== 0) return nothingChanged([`Could not pull ${this.imageIn(next, app.id) ?? app.image}.`], pull.stderr);
 
     this.write(prevFile, current);
     const run = await this.upAndCheck(app.id, app.healthcheck?.startPeriodSec ?? 0);
-    if (run.ok) return { ...base, ok: true, status: 'done', reasons: [], image: app.image, output: run.output };
+    if (run.ok) return { ...base, ok: true, status: 'done', reasons: [], image: this.imageIn(next, app.id) ?? app.image, output: run.output };
 
     // The original's rollbackToOld: put the previous version back and start it.
     this.write(file, current);

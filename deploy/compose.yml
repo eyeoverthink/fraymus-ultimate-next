@@ -24,6 +24,8 @@ services:
     volumes:
       - ${FRAYMUS_HOME:-/opt/fraymus}/core:/data
       - installer-socket:/run/fraymus
+      # The machine profile (machine.json; no file means the defaults). Both the core and the installer read it.
+      - ${FRAYMUS_HOME:-/opt/fraymus}/config:/etc/fraymus:ro
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -50,6 +52,8 @@ services:
       - ${FRAYMUS_HOME:-/opt/fraymus}/installer:/state
       # The core's public key only. The private key never leaves the core's data folder.
       - ${FRAYMUS_HOME:-/opt/fraymus}/core/keys/receipts.pub:/trust/receipts.pub:ro
+      # The machine profile, as for the core. The installer is the one that decides which card GPU apps get.
+      - ${FRAYMUS_HOME:-/opt/fraymus}/config:/etc/fraymus:ro
     network_mode: none
     read_only: true
     tmpfs: [/tmp]

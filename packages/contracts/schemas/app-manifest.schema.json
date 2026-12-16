@@ -310,10 +310,28 @@
       }
     },
     "gpu": {
-      "description": "nvidia reserves every NVIDIA GPU (needs the NVIDIA Container Toolkit on the host).",
+      "description": "nvidia reserves every NVIDIA GPU (needs the NVIDIA Container Toolkit; the install is refused on a machine without one). any uses whatever the machine profile found: NVIDIA, AMD through ROCm (with gpuImages.amd), or the CPU.",
       "enum": [
         null,
-        "nvidia"
+        "nvidia",
+        "any"
+      ]
+    },
+    "gpuImages": {
+      "description": "Images to run instead of image on a given card, e.g. Ollama's ROCm build on AMD.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "amd": {
+          "$ref": "#/properties/image"
+        }
+      }
+    },
+    "tuning": {
+      "description": "ollama: the installer adds the machine profile's Ollama settings (context length, flash attention, KV cache, keep-alive) and, on AMD, the ROCm settings.",
+      "enum": [
+        null,
+        "ollama"
       ]
     },
     "healthcheck": {

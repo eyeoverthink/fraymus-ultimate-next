@@ -5,6 +5,7 @@
 // app at a time, update to a chosen tag, roll back on failure) lives here and in the installer.
 // Operations run as jobs: an install can take many minutes, longer than one HTTP request.
 
+import type { InstallerHealth } from '../../installer/src/http.ts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { AppManifest, SignedPlan } from '../../contracts/src/types.ts';
 import { evaluateManifest } from '../../installer/src/guard.ts';
@@ -23,6 +24,8 @@ export interface InstallerLink {
   storageRoot: string;
   /** The app network made by the box's compose file. */
   network: string;
+  /** The installer's own health, with the card GPU apps get on this machine (step 13). */
+  health?: () => Promise<InstallerHealth>;
 }
 
 export type JobKind = 'install' | 'update' | 'rollback' | 'start' | 'stop' | 'uninstall' | 'install-stack';

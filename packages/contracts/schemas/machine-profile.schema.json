@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraymus.dev/schemas/machine-profile.schema.json",
+  "title": "Fraymus machine profile",
+  "description": "Everything that differs from one machine to the next: where the box keeps its files, which graphics card to use and how big a model's context may be. One file per machine; anything left out takes the default.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema"],
+  "$defs": {
+    "hostPath": {
+      "description": "An absolute path on this Linux machine. Windows drive paths (D:\\...) are refused; on WSL use the Linux side of the drive.",
+      "type": "string",
+      "pattern": "^/[^:\\\\]*$",
+      "maxLength": 400
+    },
+    "ladder": {
+      "description": "A context size in tokens, on Ollama's ladder.",
+      "enum": [4096, 8192, 16384, 32768, 65536, 131072]
+    }
+  },
+  "properties": {
+    "schema": { "const": "fraymus-machine/1" },
+    "name": {
+      "description": "A name for this machine, shown on the Machine page.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data": { "$ref": "#/$defs/hostPath", "description": "The core's own files: database, keys, receipts. Default /var/lib/fraymus." },
+        "storage": { "$ref": "#/$defs/hostPath", "description": "Where installed apps keep their data. Default /opt/fraymus/storage." }
+      }
+    },
+    "gpu": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "use": {
+          "description": "auto picks what detection finds. nvidia or amd uses that card even when detection is unsure; none runs every app on the CPU.",
+          "enum": ["auto", "nvidia", "amd", "none"]
+        },
+        "amdHsaOverride": {
+          "description": "HSA_OVERRIDE_GFX_VERSION for an AMD card ROCm does not list (for example 11.0.0 for a Radeon 780M). none turns it off; null means work it out from the detected card.",
+          "type": ["string", "null"],
+          "pattern": "^(none|\\d+\\.\\d+\\.\\d+)$"
+        }
+      }
+    },
+    "ollama": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contextLength": { "$ref": "#/$defs/ladder", "description": "OLLAMA_CONTEXT_LENGTH: the window for any request that does not name one. Default 8192." },
+        "flashAttention": { "type": "boolean", "description": "OLLAMA_FLASH_ATTENTION. Default true." },
+        "kvCacheType": { "enum": ["f16", "q8_0", "q4_0"], "description": "OLLAMA_KV_CACHE_TYPE, used only with flash attention. Default q8_0." },
+        "keepAlive": { "type": "string", "pattern": "^(-1|0|\\d+[smh])$", "description": "OLLAMA_KEEP_ALIVE. Default 15m." }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cap": {
+          "description": "The largest window any model gets on this machine. null means no cap beyond memory and the model itself.",
+          "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/ladder" }]
+        },
+        "overrides": {
+          "description": "Windows measured on this machine for one model each, e.g. {\"qwen3:14b\": 16384}. Never above the model's trained context.",
+          "type": "object",
+          "maxProperties": 50,
+          "propertyNames": { "pattern": "^[A-Za-z0-9._:/-]{1,120}$" },
+          "additionalProperties": { "type": "integer", "minimum": 2048, "maximum": 1048576 }
+        },
+        "cpuRamShare": {
+          "description": "Share of the machine's memory a model may use when it runs on the CPU. Default 0.5.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.9
+        }
+      }
+    }
+  }
+}

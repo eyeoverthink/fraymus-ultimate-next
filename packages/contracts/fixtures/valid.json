@@ -229,5 +229,30 @@
         "reason": "built from a local folder"
       }
     ]
+  },
+  "machine": {
+    "schema": "fraymus-machine/1",
+    "name": "vps",
+    "paths": {
+      "data": "/var/lib/fraymus",
+      "storage": "/opt/fraymus/storage"
+    },
+    "gpu": {
+      "use": "auto",
+      "amdHsaOverride": null
+    },
+    "ollama": {
+      "contextLength": 8192,
+      "flashAttention": true,
+      "kvCacheType": "q8_0",
+      "keepAlive": "15m"
+    },
+    "context": {
+      "cap": null,
+      "overrides": {
+        "qwen3:14b": 16384
+      },
+      "cpuRamShare": 0.5
+    }
   }
 }

@@ -4,7 +4,7 @@ A modern rebuild of [Fraymus Ultimate](https://github.com/eyeoverthink/fraymus-u
 
 The full map of the original and the 16-step plan are in the Claude Doc "Fraymus Ultimate: map and modern rebuild plan".
 
-**Status: steps 1 to 12 of 16 are built.** The live checks for steps 4, 5, 7, 8, 9, 10, 11 and 12 still have to run on a machine with Docker or Ollama (`deploy/LIVE-CHECK.md`).
+**Status: steps 1 to 13 of 16 are built.** The live checks for steps 4, 5, 7, 8, 9, 10, 11, 12 and 13 still have to run on a machine with Docker or Ollama (`deploy/LIVE-CHECK.md`).
 
 ## Step 1: contracts and the catalog import
 
@@ -185,6 +185,21 @@ Checked here: the shell's 10 tests (`npm run test:web`): 8 against a stand-in co
 
 Checked here: the original media tests pass on Linux, including `test_render_and_shot_reuse`, which failed before because narration needed PowerShell (12 pass, with real espeak-ng too); the speech route against a stand-in voice server. Not yet: images through the gateway (agents still reach ComfyUI directly), and the agents' `synthesize_audio` tool still calls the voice container directly instead of the route.
 
+## Step 13: machine profiles
+
+Everything that differs from one machine to the next is in one file, `machine.json` (`fraymus-machine/1`), read by the core and the installer. The original spread it over compose files that bound model and GPU-lock folders from drive D through WSL, install-script marker files, its settings store and constants.
+
+| Path | What it is |
+| --- | --- |
+| `packages/contracts/schemas/machine-profile.schema.json` | The profile: data folder and storage root (absolute Linux paths only), `gpu.use` (auto, nvidia, amd, none), the AMD override, Ollama's context length, flash attention, KV cache and keep-alive, a context cap and windows measured per model. Anything left out takes the default |
+| `packages/machine/` | GPU detection without lspci (sysfs, ROCm's kfd topology for the exact gfx target, nvidia-smi, Docker's runtimes), the choice of card (ported from DockerService: NVIDIA needs the toolkit, AMD needs ROCm, Intel and none run on the CPU), Ollama's env, the context window per model, and the scanner for machine-specific paths. The original's GPU and AMD override modules and their tests are carried over unchanged |
+| App manifests: `gpu: "any"`, `gpuImages.amd`, `tuning: "ollama"` | Ollama now gets the NVIDIA card, or ROCm's build with `/dev/kfd` and `/dev/dri` (and `HSA_OVERRIDE_GFX_VERSION` for cards like the 780M), or the CPU, with the profile's settings. An NVIDIA-only app (ComfyUI) is refused, with the reason, on a machine without a usable NVIDIA card |
+| `GET /api/machine` (owner), `GET /api/machine/context?model=` (agent) | The profile, what was detected, which card GPU apps get according to the core and the installer, and the context window a model gets here |
+| `npm run machine -- detect | init <file> | check [file]` | Look at this machine, write a profile, check one |
+| `npm run check:fresh` | A fresh Linux install in a throwaway folder: clone HEAD, `npm ci`, write a profile, start the core from it alone, render every app for this machine, then read every file for Windows drive paths or WSL drive mounts, and run the clone's tests |
+
+Checked here: 641 tests pass (2 skipped), including the original's GPU and AMD override tests and a scan of every file in the repo; `npm run check:fresh` passes on this Linux workspace (no GPU, so the CPU path). Not checked here: a real NVIDIA or AMD card, and whether Ollama's ROCm image tag matches the CPU one (`deploy/LIVE-CHECK.md`, step 13).
+
 ## Run it
 
 Needs Node 22.18 or newer (TypeScript runs directly, no build step).
@@ -194,7 +209,9 @@ npm install
 npm run check                          # typecheck + all tests (the core's and the web shell's)
 npm run build:web                      # the web shell into packages/web/dist; the core serves it on /
 npm run test:media                     # step 12's renderer (Python 3.11+, Pillow, pytest, FFmpeg)
-npm start                              # the core on http://127.0.0.1:8380 (data in ./data)
+npm run machine -- init /etc/fraymus/machine.json   # this machine's profile (paths, GPU, Ollama, context)
+npm start                              # the core on http://127.0.0.1:8380 (data in ./data, or the profile's paths.data with FRAYMUS_MACHINE)
+npm run check:fresh                    # step 13: a fresh Linux install, checked for machine-specific paths
 npm run import:nomad -- /path/to/fraymus-ultimate   # re-import the catalog from a checkout
 npm run eval:retrieval                 # step 8 against the saved baselines (needs Ollama with nomic-embed-text:v1.5)
 FRAYMUS_ULTIMATE_DIR=/path/to/fraymus-ultimate npm test   # also test against a live checkout

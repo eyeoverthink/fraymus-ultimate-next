@@ -121,14 +121,24 @@ def asset_hash(assets, name, audio=False):
     return value
 
 
+def font_candidates() -> list[Path]:
+    """Fonts to try, in order: Linux, then macOS, then the Windows fonts folder (found from WINDIR, never a drive letter)."""
+    found = [
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        Path("/usr/share/fonts/dejavu/DejaVuSans.ttf"),
+        Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+        Path("/Library/Fonts/Arial.ttf"),
+    ]
+    windir = os.environ.get("WINDIR") or os.environ.get("SystemRoot")
+    if windir:
+        found += [Path(windir) / "Fonts" / "segoeui.ttf", Path(windir) / "Fonts" / "arial.ttf"]
+    return found
+
+
 def font(size: int):
-    for path in (
-        r"C:\Windows\Fonts\segoeui.ttf",
-        r"C:\Windows\Fonts\arial.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ):
-        if Path(path).exists():
-            return ImageFont.truetype(path, size)
+    for path in font_candidates():
+        if path.exists():
+            return ImageFont.truetype(str(path), size)
     return ImageFont.load_default(size=size)
 
 

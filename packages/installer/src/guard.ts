@@ -121,8 +121,10 @@ export function evaluateManifest(m: AppManifest, opts: ManifestGuardOptions): Gu
   const volumes = m.volumes.map((v) => ({ host_path: v.source.split('${storage}').join(root), container_path: v.target }));
   const bind = evaluateBindMounts(volumes, root);
   const img = evaluateImageReference(m.image);
-  const blocked = [...bind.blocked, ...img.blocked];
-  const warnings = [...bind.warnings, ...img.warnings];
+  const amd = m.gpuImages?.amd ? evaluateImageReference(m.gpuImages.amd) : { blocked: [], warnings: [] };
+  const blocked = [...bind.blocked, ...img.blocked, ...amd.blocked];
+  const warnings = [...bind.warnings, ...img.warnings, ...amd.warnings];
+  if (m.gpuImages?.amd && m.gpu !== 'any') blocked.push('gpuImages is only used with gpu "any".');
 
   for (const v of m.volumes) {
     if (v.mode !== null && !/^(ro|rw)$/.test(v.mode)) blocked.push(`Volume option "${v.mode}" on ${v.target} is not allowed (only ro or rw).`);

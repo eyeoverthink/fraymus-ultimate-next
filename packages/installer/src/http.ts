@@ -10,14 +10,20 @@ import type { Installer } from './service.ts';
 
 const MAX_BODY = 256 * 1024;
 
-export function createInstallerServer(installer: Installer): Server {
+/** What the installer says about itself on GET /v1/health: which card GPU apps get here, and why. */
+export interface InstallerHealth {
+  ok: true;
+  machine?: { accel: 'nvidia' | 'amd' | 'cpu'; notes: string[] };
+}
+
+export function createInstallerServer(installer: Installer, health: InstallerHealth = { ok: true }): Server {
   const server = createServer(async (req, res) => {
     const reply = (status: number, body: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(body));
     };
     try {
-      if (req.method === 'GET' && req.url === '/v1/health') return reply(200, { ok: true });
+      if (req.method === 'GET' && req.url === '/v1/health') return reply(200, health);
       if (req.method !== 'POST' || req.url !== '/v1/plans') return reply(404, { error: 'Not found.' });
       if ((req.headers['content-type'] ?? '').split(';')[0].trim() !== 'application/json') return reply(415, { error: 'Send JSON.' });
       const chunks: Buffer[] = [];
@@ -79,5 +85,25 @@ export function sendPlan(socketPath: string, signed: SignedPlan): Promise<{ stat
     );
     req.on('error', fail);
     req.end(body);
+  });
+}
+
+/** The core's side: ask the installer how it is (and which card GPU apps get). */
+export function installerHealth(socketPath: string, timeoutMs = 2000): Promise<InstallerHealth> {
+  return new Promise((ok, fail) => {
+    const req = request({ socketPath, path: '/v1/health', method: 'GET', timeout: timeoutMs }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (c: Buffer) => chunks.push(c));
+      res.on('end', () => {
+        try {
+          ok(JSON.parse(Buffer.concat(chunks).toString('utf8')) as InstallerHealth);
+        } catch (e) {
+          fail(e);
+        }
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('The installer did not answer in time.')));
+    req.on('error', fail);
+    req.end();
   });
 }

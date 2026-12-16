@@ -17,6 +17,8 @@
     "eval:retrieval": "node --disable-warning=ExperimentalWarning scripts/eval-retrieval.mts",
     "verify:memory": "node --disable-warning=ExperimentalWarning scripts/verify-memory.mts",
     "check:flygnn": "node --disable-warning=ExperimentalWarning scripts/check-flygnn.mts",
+    "machine": "node --disable-warning=ExperimentalWarning scripts/machine.mts",
+    "check:fresh": "node --disable-warning=ExperimentalWarning scripts/check-fresh-linux.mts",
     "build:web": "node --disable-warning=ExperimentalWarning scripts/build-web.mts",
     "test:web": "vitest run --config packages/web/vite.config.ts",
     "test:media": "python3 -m pytest -q -p no:cacheprovider apps/ouroboros-media/tests"

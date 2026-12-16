@@ -23,6 +23,8 @@ import { buildKnowledgeRoutes, createKnowledge, type KnowledgeOptions, type Know
 import { buildAgentRoutes, createAgents, type AgentOptions, type AgentState } from './agents.ts';
 import { buildMemoryRoutes, createMemory, type MemoryOptions, type MemoryState } from './memory.ts';
 import { buildScottRoutes } from './scott.ts';
+import { buildMachineRoutes, createMachineState, type MachineState } from './machine.ts';
+import { DEFAULT_PROFILE, resolveMachine, type Machine } from '../../machine/src/index.ts';
 import { webHandler } from './web.ts';
 import { openApiDocument } from './openapi.ts';
 import { hostAllowed, normaliseHostEntry } from './host.ts';
@@ -57,6 +59,8 @@ export interface CoreOptions {
   agents?: AgentOptions;
   /** Hindsight and flygnn (step 10). */
   memory?: MemoryOptions;
+  /** This machine: profile and detected GPU (step 13). Default: the default profile and no GPU. */
+  machine?: Machine;
   /** The built web shell (step 11). Default: packages/web/dist in the repo. */
   webDir?: string;
   host?: string;
@@ -84,6 +88,7 @@ export interface CoreState {
   knowledge: KnowledgeState;
   agents: AgentState;
   memory: MemoryState;
+  machine: MachineState;
   openapi: ReturnType<typeof openApiDocument>;
   opts: Required<Pick<CoreOptions, 'sessionTtlMs'>> & { version: string };
 }
@@ -183,14 +188,23 @@ export async function createCore(options: CoreOptions): Promise<Core> {
     knowledge: null as unknown as KnowledgeState,
     agents: null as unknown as AgentState,
     memory: null as unknown as MemoryState,
+    machine: null as unknown as MachineState,
     openapi: null as unknown as CoreState['openapi'],
     opts: { sessionTtlMs: options.sessionTtlMs ?? 12 * 60 * 60_000, version: VERSION },
   };
   state.knowledge = createKnowledge({ dataDir, apps: state.apps, gateway: state.gateway, chain, classify: options.gatewayClassify, options: options.knowledge });
   state.memory = createMemory({ apps: state.apps, chain, classify: options.gatewayClassify, options: options.memory });
+  state.machine = createMachineState({
+    machine: options.machine ?? resolveMachine(DEFAULT_PROFILE, { devices: [], nvidiaToolkit: null, rocm: false, amdGfx: null, wsl: false }),
+    apps: state.apps,
+    installerHealth: options.installer?.health ?? null,
+    ollamaUrl: options.knowledge?.ollamaUrl,
+    classify: options.gatewayClassify,
+    fetch: options.knowledge?.fetch,
+  });
   state.agents = createAgents({ dataDir, gateway: state.gateway, knowledge: state.knowledge, memory: state.memory, chain, routes: () => loadRoutes(db), options: options.agents });
   await state.agents.refreshMcp();
-  const table = [...buildRoutes(state), ...buildModelRoutes(db, chain, state.gateway), ...buildKnowledgeRoutes(state.knowledge, chain), ...buildAgentRoutes(state.agents, chain), ...buildMemoryRoutes(state.memory), ...buildScottRoutes(dataDir)];
+  const table = [...buildRoutes(state), ...buildModelRoutes(db, chain, state.gateway), ...buildKnowledgeRoutes(state.knowledge, chain), ...buildAgentRoutes(state.agents, chain), ...buildMemoryRoutes(state.memory), ...buildMachineRoutes(state.machine), ...buildScottRoutes(dataDir)];
   state.openapi = openApiDocument(table, VERSION);
   const routes = table.map(compile);
   const web = webHandler(options.webDir ?? fileURLToPath(new URL('../../web/dist', import.meta.url)));

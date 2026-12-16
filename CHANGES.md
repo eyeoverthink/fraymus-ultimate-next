@@ -43,6 +43,13 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 | `apps/ouroboros-media/media.py` | fraymus-ultimate `fraymus-ouroboros/apps/media.py` at 0cd5dbf | Narration: the box's voice route, espeak-ng, macOS `say`, then Windows SAPI (was SAPI only); the voice's name in the audio cache key comes from the voice used |
 | `apps/ouroboros-media/tests/test_media.py` | fraymus-ultimate `fraymus-ouroboros/tests/test_media.py` at 0cd5dbf | Imports from this folder; `test_render_and_shot_reuse` narrates through a stand-in voice route; voice tests added |
 
+| `packages/machine/src/gpu_model.ts`, `src/amd_hsa_override.ts` | fraymus-ultimate `admin/app/utils/gpu_model.ts`, `amd_hsa_override.ts` at 0cd5dbf | None (a header line); the override's "KV" value is the profile's `gpu.amdHsaOverride` |
+| `packages/machine/test/gpu_model.test.ts`, `test/amd_hsa_override.test.ts` | fraymus-ultimate `admin/tests/unit/gpu_model.spec.ts`, `amd_hsa_override.spec.ts` at 0cd5dbf | Import paths only |
+| `packages/machine/src/detect.ts` | fraymus-ultimate `admin/app/services/docker_service.ts` (`_detectGPUType`, the AMD branch of the Ollama install) and `install/install_nomad.sh` (GPU detection, the AMD codename table) at 0cd5dbf | Rewritten: reads sysfs and ROCm's kfd topology instead of lspci and marker files; the codename table is kept as a fallback |
+| `packages/machine/src/profile.ts` (`ollamaEnv`), `packages/installer/src/compose.ts` (GPU) | fraymus-ultimate `admin/app/services/docker_service.ts` (Ollama env, NVIDIA DeviceRequests, ROCm image and devices) and `admin/constants/ollama.ts` (8192, 15m) at 0cd5dbf | Values from the machine profile instead of the KV store and constants; Compose `deploy` and `devices` instead of Docker API host config |
+| `packages/machine/src/context.ts` | fraymus-ultimate `admin/app/services/context_window_service.ts` at 0cd5dbf | Cap and measured windows from the profile (was `ai.contextWindow` and `NOMAD_CONTEXT_OVERRIDES`); memory from the detected card or the profile's RAM share |
+| `apps/ouroboros-media/media.py` (`font`) | fraymus-ultimate `fraymus-ouroboros/apps/media.py` at 0cd5dbf | Fonts found on Linux, macOS and through WINDIR instead of fixed drive-letter paths |
+
 `packages/receipts/src/chain.ts` is ported from the Scott OS workspace (`src/chain.ts`), a Fraymus project by the same owner; it is not NOMAD code.
 
 `packages/core/src/host.ts` is adapted from chandra-fraymus (`server/local-http.js`, `allowedHost`), a Fraymus project by the same owner; it is not NOMAD code.

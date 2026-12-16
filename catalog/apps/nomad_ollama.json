@@ -32,6 +32,11 @@
     "path": "/chat"
   },
   "requirements": null,
+  "gpu": "any",
+  "gpuImages": {
+    "amd": "ollama/ollama:0.33.3-rocm"
+  },
+  "tuning": "ollama",
   "dockerExtra": {
     "hostConfig": {},
     "container": {}

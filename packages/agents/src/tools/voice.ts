@@ -1,7 +1,8 @@
 /**
  * Fraymus Ultimate (agent tools, stage 3): speech in and out through the fraymus_voice container, which reads the
- * studio's Kokoro and Piper voices and the faster-whisper small.en model from D:\Models, mounted read-only. It runs
- * on the CPU, so it does not use the graphics card or the GPU lock.
+ * studio's Kokoro and Piper voices and the faster-whisper small.en model from its own models folder, mounted
+ * read-only (the original bound a folder on a Windows drive; here the folder is under the box's storage root).
+ * It runs on the CPU, so it does not use the graphics card or the GPU lock.
  */
 import type { ToolResult } from './agent_loop.ts'
 
