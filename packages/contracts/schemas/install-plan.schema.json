@@ -5,20 +5,90 @@
   "description": "One thing the installer is asked to do to one app. The core signs it; the installer does nothing without a valid signature from the key it trusts.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "id", "action", "appId", "app", "storageRoot", "network", "force", "issuedAt", "expiresAt"],
+  "required": [
+    "schema",
+    "id",
+    "action",
+    "appId",
+    "app",
+    "storageRoot",
+    "network",
+    "force",
+    "issuedAt",
+    "expiresAt"
+  ],
   "properties": {
-    "schema": { "const": "fraymus-install-plan/1" },
-    "id": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
-    "action": { "enum": ["install", "start", "stop", "uninstall"] },
-    "appId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{1,62}$" },
-    "app": { "description": "The full manifest for install; null for the other actions.", "type": ["object", "null"] },
-    "storageRoot": { "type": "string", "pattern": "^/" },
-    "network": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$" },
-    "force": { "type": "boolean", "description": "The owner accepted the guard's warnings. Never overrides a block." },
-    "issuedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
-    "expiresAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" }
+    "schema": {
+      "const": "fraymus-install-plan/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "action": {
+      "enum": [
+        "install",
+        "update",
+        "rollback",
+        "start",
+        "stop",
+        "uninstall"
+      ]
+    },
+    "appId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]{1,62}$"
+    },
+    "app": {
+      "description": "The full manifest for install and update; null for the other actions.",
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "storageRoot": {
+      "type": "string",
+      "pattern": "^/"
+    },
+    "network": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"
+    },
+    "force": {
+      "type": "boolean",
+      "description": "The owner accepted the guard's warnings. Never overrides a block."
+    },
+    "issuedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "expiresAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
   },
-  "if": { "properties": { "action": { "const": "install" } } },
-  "then": { "properties": { "app": { "type": "object" } } },
-  "else": { "properties": { "app": { "type": "null" } } }
+  "if": {
+    "properties": {
+      "action": {
+        "enum": [
+          "install",
+          "update"
+        ]
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "app": {
+        "type": "object"
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "app": {
+        "type": "null"
+      }
+    }
+  }
 }

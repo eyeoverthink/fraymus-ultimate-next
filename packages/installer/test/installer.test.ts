@@ -10,7 +10,7 @@ import { createSigner } from '../../receipts/src/index.ts';
 import {
   evaluateBindMounts, evaluateImageReference, evaluateManifest, manifestToCompose, projectName, signPlan,
   Installer, DockerCli, composeArgs, createInstallerServer, listenOnSocket, sendPlan, MAX_PLAN_LIFETIME_MS,
-  type ComposeRunner, type RunResult,
+  parsePs, type ComposeRunner, type RunResult,
 } from '../src/index.ts';
 
 const catalogDir = fileURLToPath(new URL('../../../catalog/apps', import.meta.url));
@@ -89,9 +89,12 @@ test('guard: accepts a digest-pinned image without a moving-tag warning', () => 
 
 // ── Whole manifests ───────────────────────────────────────────────────────────────────────────
 
-test('all 18 catalog apps pass the guard with no blocks', () => {
+/** As the core sends it: secrets filled in. */
+const filled = (m: AppManifest): AppManifest => ({ ...m, env: m.env.map((e) => ({ ...e, value: e.value.replace(/\$\{secret:[A-Z0-9_]+\}/g, 'x'.repeat(64)) })) });
+
+test('all 18 catalog apps pass the guard with no blocks, once the core has filled in their secrets', () => {
   for (const app of catalog) {
-    const r = evaluateManifest(app, { storageRoot: STORAGE, reservedPorts: [8380] });
+    const r = evaluateManifest(filled(app), { storageRoot: STORAGE, reservedPorts: [8380] });
     assert.deepEqual(r.blocked, [], app.id);
   }
 });
@@ -175,12 +178,66 @@ test('the box layout: only the installer gets Docker, it has no network, and the
 
 // ── Signed plans ──────────────────────────────────────────────────────────────────────────────
 
+/** Stands in for docker: keeps which image each project runs and whether it is up. */
 class FakeRunner implements ComposeRunner {
   calls: string[][] = [];
   configCode = 0;
+  /** Images that cannot be pulled. */
+  missing = new Set<string>();
+  /** Images whose container exits straight away. */
+  crashing = new Set<string>();
+  /** Health reported for an image's container ('' = no health check). */
+  health = new Map<string, string>();
+  networks = new Set<string>();
+  running = new Map<string, { image: string; state: string }>();
   async run(args: string[]): Promise<RunResult> {
     this.calls.push(args);
-    return { code: args.includes('config') ? this.configCode : 0, stdout: '', stderr: '' };
+    const ok = (stdout = ''): RunResult => ({ code: 0, stdout, stderr: '' });
+    if (args[0] === 'network') {
+      const name = args.at(-1)!;
+      if (args[1] === 'inspect') return this.networks.has(name) ? ok(name) : { code: 1, stdout: '', stderr: 'no such network' };
+      this.networks.add(name);
+      return ok();
+    }
+    const project = args[args.indexOf('-p') + 1];
+    const file = args[args.indexOf('-f') + 1];
+    const verb = args[args.indexOf('-f') + 2];
+    const app = () => {
+      const c = JSON.parse(readFileSync(file, 'utf8'));
+      const id = Object.keys(c.services).find((k) => !k.endsWith('-prepare'))!;
+      return { id, image: c.services[id].image as string };
+    };
+    switch (verb) {
+      case 'config':
+        return { code: this.configCode, stdout: '', stderr: this.configCode ? 'bad file' : '' };
+      case 'pull':
+        return this.missing.has(app().image) ? { code: 1, stdout: '', stderr: `manifest for ${app().image} not found` } : ok();
+      case 'up': {
+        const { image } = app();
+        if (this.missing.has(image)) return { code: 1, stdout: '', stderr: 'pull access denied' };
+        this.running.set(project, { image, state: this.crashing.has(image) ? 'exited' : 'running' });
+        return ok();
+      }
+      case 'ps': {
+        const r = this.running.get(project);
+        if (!r) return ok();
+        return ok(JSON.stringify({ Service: app().id, State: r.state, Health: this.health.get(r.image) ?? '' }) + '\n');
+      }
+      case 'stop':
+        if (this.running.has(project)) this.running.get(project)!.state = 'exited';
+        return ok();
+      case 'start':
+        if (this.running.has(project)) this.running.get(project)!.state = this.crashing.has(this.running.get(project)!.image) ? 'exited' : 'running';
+        return ok();
+      case 'down':
+        this.running.delete(project);
+        return ok();
+      default:
+        return ok();
+    }
+  }
+  verbs() {
+    return this.calls.map((c) => (c[0] === 'network' ? `network ${c[1]}` : c[c.indexOf('-f') + 2]));
   }
 }
 
@@ -189,19 +246,26 @@ async function setup() {
   const core = await createSigner();
   const runner = new FakeRunner();
   let now = Date.parse('2026-12-16T03:00:00Z');
-  const installer = new Installer({ trustedPublicKey: core.publicKey, stateDir: dir, runner, reservedPorts: [8380], clock: () => now });
+  const installer = new Installer({
+    trustedPublicKey: core.publicKey, stateDir: dir, runner, reservedPorts: [8380], clock: () => now,
+    sleep: async (ms) => void (now += ms),
+  });
   return { dir, core, runner, installer, tick: (ms: number) => (now += ms), now: () => now };
 }
 
-const req = (app: AppManifest, action: 'install' | 'start' | 'stop' | 'uninstall' = 'install', force = false) => ({ action, app, storageRoot: STORAGE, network: 'fraymus_apps', force });
+type Action = 'install' | 'update' | 'rollback' | 'start' | 'stop' | 'uninstall';
+const req = (app: AppManifest, action: Action = 'install', force = false) => ({ action, app, storageRoot: STORAGE, network: 'fraymus_apps', force });
 
-test('a plan signed by the core installs the app with docker compose, through argv, never a shell', async () => {
+test('a plan signed by the core installs the app with docker compose, through argv, never a shell, and waits for it to stay up', async () => {
   const s = await setup();
   try {
     const out = await s.installer.execute(await signPlan(req(kiwix), s.core, s.now()));
     assert.equal(out.status, 'done', out.reasons.join('; '));
+    assert.equal(out.image, kiwix.image);
     const file = s.installer.composeFile('nomad_kiwix_server');
-    assert.deepEqual(s.runner.calls, [composeArgs.config(projectName(kiwix.id), file), composeArgs.up(projectName(kiwix.id), file)]);
+    const p = projectName(kiwix.id);
+    // No health check: up, then running now and still running 5 s later (the original's settle time).
+    assert.deepEqual(s.runner.calls, [composeArgs.config(p, file), composeArgs.up(p, file), composeArgs.ps(p, file), composeArgs.ps(p, file)]);
     assert.equal(statSync(file).mode & 0o777, 0o600);
     assert.equal(JSON.parse(readFileSync(file, 'utf8')).services.nomad_kiwix_server.image, kiwix.image);
     const stop = await s.installer.execute(await signPlan(req(kiwix, 'stop'), s.core, s.now()));
@@ -209,6 +273,7 @@ test('a plan signed by the core installs the app with docker compose, through ar
     const down = await s.installer.execute(await signPlan(req(kiwix, 'uninstall'), s.core, s.now()));
     assert.equal(down.status, 'done');
     assert.ok(!s.runner.calls.at(-1)!.includes('-v'), 'uninstall keeps the data');
+    assert.equal(s.installer.isInstalled(kiwix.id), false);
   } finally {
     rmSync(s.dir, { recursive: true, force: true });
   }
@@ -239,8 +304,11 @@ test('refuses: unsigned, signed by another key, tampered, expired, from the futu
     await refused(await signPlan(req(kiwix), s.core, s.now(), 60 * 60_000), /longer than allowed/);
     assert.equal(s.runner.calls.length, 0, 'nothing ran');
     assert.equal((await s.installer.execute(good)).status, 'done');
-    await refused(good, /already used/);
-    assert.equal(s.runner.calls.length, 2, 'the replay did not run');
+    const stop = await signPlan(req(kiwix, 'stop'), s.core, s.now());
+    assert.equal((await s.installer.execute(stop)).status, 'done');
+    const ran = s.runner.calls.length;
+    await refused(stop, /already used/);
+    assert.equal(s.runner.calls.length, ran, 'the replay did not run');
   } finally {
     rmSync(s.dir, { recursive: true, force: true });
   }
@@ -252,9 +320,11 @@ test('a validly signed plan that asks for the socket or the host root is still r
     const socket = variant((m) => m.volumes.push({ source: '/var/run/docker.sock', target: '/var/run/docker.sock', mode: null }));
     const root = variant((m) => m.volumes.push({ source: '/', target: '/host', mode: 'ro' }));
     for (const app of [socket, root]) {
-      const out = await s.installer.execute(await signPlan(req(app, 'install', true), s.core, s.now()));
-      assert.equal(out.status, 'refused');
-      assert.ok(out.reasons.some((r) => /Docker socket|system directory|box's own files/.test(r)), out.reasons.join('; '));
+      for (const action of ['install', 'update'] as const) {
+        const out = await s.installer.execute(await signPlan(req(app, action, true), s.core, s.now()));
+        assert.equal(out.status, 'refused');
+        if (action === 'install') assert.ok(out.reasons.some((r) => /Docker socket|system directory|box's own files/.test(r)), out.reasons.join('; '));
+      }
     }
     assert.equal(s.runner.calls.length, 0);
   } finally {
@@ -275,18 +345,151 @@ test('warnings need the owner\'s force; a block never yields to it', async () =>
   }
 });
 
-test('stop, start and uninstall need the app to be installed first; a failed compose check keeps the old file', async () => {
+test('stop, start, update, rollback and uninstall need the app installed; install twice is refused; a failed compose check keeps the old file', async () => {
   const s = await setup();
   try {
-    assert.match((await s.installer.execute(await signPlan(req(kiwix, 'stop'), s.core, s.now()))).reasons[0], /not installed/);
+    for (const action of ['stop', 'start', 'update', 'rollback', 'uninstall'] as const) {
+      assert.match((await s.installer.execute(await signPlan(req(kiwix, action), s.core, s.now()))).reasons[0], /not installed/, action);
+    }
     assert.equal((await s.installer.execute(await signPlan(req(kiwix), s.core, s.now()))).status, 'done');
+    assert.match((await s.installer.execute(await signPlan(req(kiwix), s.core, s.now()))).reasons[0], /already installed/);
+    assert.match((await s.installer.execute(await signPlan(req(kiwix, 'rollback'), s.core, s.now()))).reasons[0], /no earlier version/);
     const file = s.installer.composeFile(kiwix.id);
     const before = readFileSync(file, 'utf8');
     s.runner.configCode = 1;
     const changed = variant((m) => (m.ports[0].host = 8091));
-    const out = await s.installer.execute(await signPlan(req(changed), s.core, s.now()));
+    const out = await s.installer.execute(await signPlan(req(changed, 'update'), s.core, s.now()));
     assert.equal(out.status, 'failed');
+    assert.match(out.reasons.join(' '), /Nothing was changed/);
     assert.equal(readFileSync(file, 'utf8'), before);
+  } finally {
+    rmSync(s.dir, { recursive: true, force: true });
+  }
+});
+
+// ── Update and rollback (port of DockerService.updateContainer) ───────────────────────────────
+
+const kiwixAt = (tag: string) => variant((m) => (m.image = `ghcr.io/kiwix/kiwix-serve:${tag}`));
+
+test('update pulls first, then swaps to the new version, and keeps the old one as the way back', async () => {
+  const s = await setup();
+  try {
+    await s.installer.execute(await signPlan(req(kiwix), s.core, s.now()));
+    s.runner.calls = [];
+    const out = await s.installer.execute(await signPlan(req(kiwixAt('3.8.2'), 'update'), s.core, s.now()));
+    assert.equal(out.status, 'done', out.reasons.join('; '));
+    assert.equal(out.image, 'ghcr.io/kiwix/kiwix-serve:3.8.2');
+    assert.deepEqual(s.runner.verbs(), ['config', 'pull', 'up', 'ps', 'ps']);
+    assert.equal(s.runner.running.get(projectName(kiwix.id))!.image, 'ghcr.io/kiwix/kiwix-serve:3.8.2');
+    assert.match(readFileSync(s.installer.previousFile(kiwix.id), 'utf8'), /kiwix-serve:3\.8\.1/);
+    // Rollback goes back to 3.8.1; a second rollback goes forward to 3.8.2 again.
+    const back = await s.installer.execute(await signPlan(req(kiwix, 'rollback'), s.core, s.now()));
+    assert.equal(back.status, 'done', back.reasons.join('; '));
+    assert.equal(back.image, kiwix.image);
+    assert.equal(s.runner.running.get(projectName(kiwix.id))!.image, kiwix.image);
+    const again = await s.installer.execute(await signPlan(req(kiwix, 'rollback'), s.core, s.now()));
+    assert.equal(again.image, 'ghcr.io/kiwix/kiwix-serve:3.8.2');
+  } finally {
+    rmSync(s.dir, { recursive: true, force: true });
+  }
+});
+
+test('an image that cannot be pulled changes nothing: the old version never stops', async () => {
+  const s = await setup();
+  try {
+    await s.installer.execute(await signPlan(req(kiwix), s.core, s.now()));
+    const before = readFileSync(s.installer.composeFile(kiwix.id), 'utf8');
+    s.runner.missing.add('ghcr.io/kiwix/kiwix-serve:9.9.9');
+    s.runner.calls = [];
+    const out = await s.installer.execute(await signPlan(req(kiwixAt('9.9.9'), 'update'), s.core, s.now()));
+    assert.equal(out.status, 'failed');
+    assert.match(out.reasons.join(' '), /Could not pull .*9\.9\.9.*Nothing was changed/);
+    assert.deepEqual(s.runner.verbs(), ['config', 'pull'], 'no up, no stop');
+    assert.equal(readFileSync(s.installer.composeFile(kiwix.id), 'utf8'), before);
+    assert.equal(s.runner.running.get(projectName(kiwix.id))!.image, kiwix.image);
+    assert.equal(existsSync(s.installer.previousFile(kiwix.id)), false, 'no rollback point for an update that never happened');
+  } finally {
+    rmSync(s.dir, { recursive: true, force: true });
+  }
+});
+
+test('a new version that does not stay up is rolled back automatically, and the earlier rollback point is kept', async () => {
+  const s = await setup();
+  try {
+    await s.installer.execute(await signPlan(req(kiwixAt('3.8.0')), s.core, s.now()));
+    await s.installer.execute(await signPlan(req(kiwix, 'update'), s.core, s.now())); // 3.8.0 → 3.8.1
+    const prevBefore = readFileSync(s.installer.previousFile(kiwix.id), 'utf8');
+    s.runner.crashing.add('ghcr.io/kiwix/kiwix-serve:4.0.0');
+    const out = await s.installer.execute(await signPlan(req(kiwixAt('4.0.0'), 'update'), s.core, s.now()));
+    assert.equal(out.status, 'failed');
+    assert.equal(out.rolledBack, true);
+    assert.equal(out.image, kiwix.image);
+    assert.match(out.reasons.join(' '), /did not come up: the container is exited.*Rolled back to ghcr\.io\/kiwix\/kiwix-serve:3\.8\.1, which is running/);
+    assert.equal(s.runner.running.get(projectName(kiwix.id))!.image, kiwix.image);
+    assert.equal(s.runner.running.get(projectName(kiwix.id))!.state, 'running');
+    assert.equal(readFileSync(s.installer.previousFile(kiwix.id), 'utf8'), prevBefore, 'rollback still goes to 3.8.0');
+  } finally {
+    rmSync(s.dir, { recursive: true, force: true });
+  }
+});
+
+test('with a health check: waits for healthy; unhealthy rolls back; still starting at the deadline is accepted', async () => {
+  const s = await setup();
+  try {
+    const checked = (tag: string) => variant((m) => {
+      m.image = `ghcr.io/kiwix/kiwix-serve:${tag}`;
+      m.healthcheck = { test: ['CMD', 'wget', '-q', '-O-', 'http://localhost:8080/'], intervalSec: 10, timeoutSec: 5, retries: 3, startPeriodSec: 30 };
+    });
+    s.runner.health.set('ghcr.io/kiwix/kiwix-serve:3.8.1', 'healthy');
+    assert.equal((await s.installer.execute(await signPlan(req(checked('3.8.1')), s.core, s.now()))).status, 'done');
+    s.runner.health.set('ghcr.io/kiwix/kiwix-serve:3.8.2', 'unhealthy');
+    const bad = await s.installer.execute(await signPlan(req(checked('3.8.2'), 'update'), s.core, s.now()));
+    assert.equal(bad.rolledBack, true);
+    assert.match(bad.reasons[0], /failed its health check/);
+    s.runner.health.set('ghcr.io/kiwix/kiwix-serve:3.8.3', 'starting');
+    const t0 = s.now();
+    const slow = await s.installer.execute(await signPlan(req(checked('3.8.3'), 'update'), s.core, s.now()));
+    assert.equal(slow.status, 'done', 'a slow boot that is still running is not rolled back');
+    assert.ok(s.now() - t0 >= 30_000 + 120_000, 'it waited the start period plus the time allowed');
+  } finally {
+    rmSync(s.dir, { recursive: true, force: true });
+  }
+});
+
+test('an install that does not come up is taken away again, its data kept, so it can be tried again', async () => {
+  const s = await setup();
+  try {
+    s.runner.crashing.add(kiwix.image);
+    const out = await s.installer.execute(await signPlan(req(kiwix), s.core, s.now()));
+    assert.equal(out.status, 'failed');
+    assert.match(out.reasons[0], /did not come up.*data folder is kept/);
+    assert.equal(s.installer.isInstalled(kiwix.id), false);
+    assert.equal(s.runner.verbs().at(-1), 'down');
+    assert.ok(!s.runner.calls.at(-1)!.includes('-v'));
+    s.runner.crashing.clear();
+    assert.equal((await s.installer.execute(await signPlan(req(kiwix), s.core, s.now()))).status, 'done');
+  } finally {
+    rmSync(s.dir, { recursive: true, force: true });
+  }
+});
+
+test('a stack member gets its stack network made once, and the guard refuses an unfilled secret', async () => {
+  const s = await setup();
+  try {
+    const member = variant((m) => {
+      m.id = 'fraymus-pgvector';
+      m.stack = 'spine';
+      m.env = [{ name: 'POSTGRES_PASSWORD', value: 's3cret' }];
+    });
+    assert.equal((await s.installer.execute(await signPlan(req(member), s.core, s.now()))).status, 'done');
+    assert.deepEqual(s.runner.verbs().slice(0, 2), ['network inspect', 'network create']);
+    assert.ok(s.runner.networks.has('fraymus-stack-spine'));
+    const compose = JSON.parse(readFileSync(s.installer.composeFile('fraymus-pgvector'), 'utf8'));
+    assert.deepEqual(compose.networks.net, { external: true, name: 'fraymus-stack-spine' });
+    const unfilled = variant((m) => m.env.push({ name: 'PW', value: '${secret:PW}' }));
+    const out = await s.installer.execute(await signPlan(req(unfilled, 'install', true), s.core, s.now()));
+    assert.equal(out.status, 'refused');
+    assert.match(out.reasons.join(' '), /secret that was not filled in/);
   } finally {
     rmSync(s.dir, { recursive: true, force: true });
   }
@@ -320,7 +523,7 @@ test('the core\'s own receipt key signs plans the installer accepts, and the cor
     assert.equal(pub, core.state.chain.signer.publicKey);
     assert.ok(!pub.includes('privateKey'));
     const stateDir = mkdtempSync(join(tmpdir(), 'fraymus-installer-'));
-    const installer = new Installer({ trustedPublicKey: pub, stateDir, runner: new FakeRunner() });
+    const installer = new Installer({ trustedPublicKey: pub, stateDir, runner: new FakeRunner(), sleep: async () => {} });
     const out = await installer.execute(await signPlan(req(kiwix), core.state.chain.signer));
     assert.equal(out.status, 'done', out.reasons.join('; '));
     await core.close();
@@ -328,6 +531,13 @@ test('the core\'s own receipt key signs plans the installer accepts, and the cor
   } finally {
     rmSync(dataDir, { recursive: true, force: true });
   }
+});
+
+test('compose ps output is read in both forms docker prints', () => {
+  const row = { Service: 'a', State: 'running', Health: 'healthy' };
+  assert.deepEqual(parsePs(JSON.stringify(row) + '\n' + JSON.stringify({ ...row, Service: 'b' }) + '\n'), [row, { ...row, Service: 'b' }]);
+  assert.deepEqual(parsePs(JSON.stringify([row])), [row]);
+  assert.deepEqual(parsePs(''), []);
 });
 
 test('the real Docker runner passes arguments without a shell', { skip: !hasCompose && 'docker compose is not installed here' }, async () => {
@@ -347,3 +557,57 @@ test('the real Docker runner passes arguments without a shell', { skip: !hasComp
   }
 });
 
+
+// ── Step 5: the stacks and the new manifest fields, through docker compose ─────────────────────
+
+const stacksDir = fileURLToPath(new URL('../../../catalog/stacks', import.meta.url));
+const stacks = readdirSync(stacksDir).sort().map((f) => JSON.parse(readFileSync(join(stacksDir, f), 'utf8')) as { id: string; members: AppManifest[] });
+const members = stacks.flatMap((s) => s.members);
+
+test('the four Fraymus stacks are here, and every member passes the guard once its secrets are filled in', () => {
+  assert.deepEqual(stacks.map((s) => s.id), ['media', 'spine', 'supply', 'train']);
+  assert.equal(members.length, 14);
+  for (const m of members) {
+    const r = evaluateManifest(filled(m), { storageRoot: STORAGE, reservedPorts: [8380] });
+    assert.deepEqual(r.blocked, [], m.id);
+    assert.ok(!m.volumes.some((v) => v.source.includes('docker.sock')), `${m.id} must not get Docker`);
+  }
+});
+
+test('compose files for the new fields: stack network, configs, GPU, health check, bind address, prepare step', () => {
+  const pg = members.find((m) => m.id === 'fraymus-pgvector')!;
+  const c = manifestToCompose(filled(pg), { storageRoot: STORAGE, network: 'fraymus_apps' });
+  const svc = c.services['fraymus-pgvector'];
+  assert.deepEqual(c.networks.net, { external: true, name: 'fraymus-stack-spine' });
+  assert.deepEqual(svc.ports, ['127.0.0.1:5433:5432/tcp']);
+  assert.equal(Object.keys(c.configs!).length, 2);
+  assert.match(c.configs!.c1.content, /\$\$\{HINDSIGHT_DB_PASSWORD/, 'shell variables in a config file stay literal');
+  assert.deepEqual((svc.healthcheck as { test: string[] }).test, ['CMD-SHELL', 'pg_isready -U fraymus -d fraymus']);
+  const comfy = manifestToCompose(members.find((m) => m.id === 'fraymus-comfyui')!, { storageRoot: STORAGE, network: 'fraymus_apps' });
+  assert.deepEqual((comfy.services['fraymus-comfyui'].deploy as any).resources.reservations.devices, [{ driver: 'nvidia', count: 'all', capabilities: ['gpu'] }]);
+  const k = manifestToCompose(kiwix, { storageRoot: STORAGE, network: 'fraymus_apps' });
+  assert.deepEqual(k.services.nomad_kiwix_server.depends_on, { 'nomad_kiwix_server-prepare': { condition: 'service_completed_successfully' } });
+  const prep = k.services['nomad_kiwix_server-prepare'];
+  assert.equal(prep.image, kiwix.image);
+  assert.equal(prep.restart, 'no');
+  assert.deepEqual(prep.volumes, [`${STORAGE}/zim:/data`]);
+  assert.match((prep.entrypoint as string[])[2], /sha256sum -c -.*kiwix-manage kiwix-library\.xml add/);
+});
+
+test('docker compose config accepts every stack member and the Kiwix prepare step', { skip: !hasCompose && 'docker compose is not installed here' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fraymus-compose-'));
+  try {
+    for (const app of [...members, kiwix, catalog.find((a) => a.id === 'nomad_jellyfin')!]) {
+      const file = join(dir, `${app.id}.json`);
+      writeFileSync(file, JSON.stringify(manifestToCompose(filled(app), { storageRoot: STORAGE, network: 'fraymus_apps' })));
+      const cfg = JSON.parse(execFileSync('docker', ['compose', '-f', file, 'config', '--format', 'json'], { encoding: 'utf8' }));
+      assert.equal(cfg.services[app.id].image, app.image, app.id);
+      if (app.gpu) assert.equal(cfg.services[app.id].deploy.resources.reservations.devices[0].driver, 'nvidia');
+      if (app.healthcheck) assert.ok(cfg.services[app.id].healthcheck.test.length >= 2, app.id);
+      if (app.configs?.length) assert.equal(cfg.services[app.id].configs.length, app.configs.length, app.id);
+      if (app.prepare) assert.equal(cfg.services[app.id].depends_on[`${app.id}-prepare`].condition, 'service_completed_successfully');
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

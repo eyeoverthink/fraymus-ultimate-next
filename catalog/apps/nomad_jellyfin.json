@@ -46,6 +46,14 @@
     "minMemoryMB": 2048,
     "minDiskMB": 20480
   },
+  "prepare": {
+    "command": [
+      "sh",
+      "-c",
+      "mkdir -p '/media/Movies' '/media/TV Shows' '/media/Music' '/media/Photos'"
+    ],
+    "user": null
+  },
   "dockerExtra": {
     "hostConfig": {},
     "container": {}

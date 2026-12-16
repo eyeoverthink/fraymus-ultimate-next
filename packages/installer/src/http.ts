@@ -11,7 +11,7 @@ import type { Installer } from './service.ts';
 const MAX_BODY = 256 * 1024;
 
 export function createInstallerServer(installer: Installer): Server {
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     const reply = (status: number, body: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(body));
@@ -40,6 +40,10 @@ export function createInstallerServer(installer: Installer): Server {
       reply(500, { error: 'The installer hit an error. The details are in its log.' });
     }
   });
+  // A plan can take many minutes (a big image pull). Only the core, on a private socket, can connect.
+  server.requestTimeout = 0;
+  server.timeout = 0;
+  return server;
 }
 
 /** Listens on a Unix socket, mode 600, optionally handed to the core's user (uid, gid). */

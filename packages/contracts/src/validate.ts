@@ -16,6 +16,8 @@ export const CONTRACTS = {
   receipt: 'receipt.schema.json',
   approval: 'approval.schema.json',
   plan: 'install-plan.schema.json',
+  // After app: a stack's members refer to the app schema.
+  stack: 'stack.schema.json',
 } as const;
 
 export type ContractName = keyof typeof CONTRACTS;

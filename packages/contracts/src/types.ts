@@ -9,6 +9,8 @@ export interface AppPort {
   protocol: 'tcp' | 'udp';
   /** null: exposed on the app network only, not published on the host. */
   host: number | null;
+  /** Host address to publish on; left out means every address. */
+  bind?: '127.0.0.1' | '0.0.0.0';
 }
 
 export interface AppVolume {
@@ -58,7 +60,44 @@ export interface AppManifest {
   env: AppEnv[];
   ui: AppUi;
   requirements: AppRequirements | null;
+  /** Stack this app belongs to; members share secrets and the stack's own network. */
+  stack?: string | null;
+  /** Secrets the env refers to as ${secret:NAME}. */
+  secrets?: AppSecret[];
+  gpu?: 'nvidia' | null;
+  healthcheck?: AppHealthcheck | null;
+  /** One-off step in a throwaway container of the same image before the app starts. */
+  prepare?: { command: string[]; user: string | null } | null;
+  configs?: { target: string; content: string }[];
+  hostGateway?: boolean;
+  shmSizeMB?: number;
   dockerExtra: { hostConfig: Record<string, unknown>; container: Record<string, unknown> };
+  origin?: AppOrigin;
+}
+
+export interface AppSecret {
+  name: string;
+  generate: boolean;
+  optional: boolean;
+  description?: string;
+}
+
+export interface AppHealthcheck {
+  test: string[];
+  intervalSec: number;
+  timeoutSec: number;
+  retries: number;
+  startPeriodSec: number;
+}
+
+/** fraymus-stack/1: apps installed together. */
+export interface StackManifest {
+  schema: 'fraymus-stack/1';
+  id: string;
+  name: string;
+  description: string;
+  members: AppManifest[];
+  leftOut: { name: string; reason: string }[];
   origin?: AppOrigin;
 }
 
@@ -137,6 +176,9 @@ export type ReceiptType =
   | 'INSTALL'
   | 'UNINSTALL'
   | 'UPDATE'
+  /** An app started or stopped. */
+  | 'START'
+  | 'STOP'
   /** Sign-in, sign-out, users and access tokens. */
   | 'ACCESS';
 
@@ -174,7 +216,7 @@ export interface Approval {
 export interface InstallPlan {
   schema: 'fraymus-install-plan/1';
   id: string;
-  action: 'install' | 'start' | 'stop' | 'uninstall';
+  action: 'install' | 'update' | 'rollback' | 'start' | 'stop' | 'uninstall';
   appId: string;
   app: AppManifest | null;
   storageRoot: string;

@@ -13,18 +13,25 @@ import { openDb, type Db } from './db.ts';
 import { Lockout, ROLE_RANK, sessionPrincipal, tokenPrincipal, type Principal } from './auth.ts';
 import { openAnchoredChain, type AnchoredChain } from './anchor.ts';
 import { compile, match, HttpError, type CompiledRoute } from './http.ts';
-import { buildRoutes, isLoopback, loadCatalog } from './routes.ts';
+import { buildRoutes, isLoopback } from './routes.ts';
+import { loadFullCatalog, type Catalog } from './catalog.ts';
+import { AppOps, type InstallerLink } from './apps.ts';
 import { openApiDocument } from './openapi.ts';
 
 const Ajv2020 = createRequire(import.meta.url)('ajv/dist/2020.js') as typeof Ajv2020Class.default;
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.5.0';
 export const MAX_BODY_BYTES = 64 * 1024;
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 export interface CoreOptions {
   dataDir: string;
   catalogDir?: string;
+  stacksDir?: string;
+  /** How to reach the installer; without it the catalog is read-only. */
+  installer?: InstallerLink | null;
+  /** Host ports the box itself uses, for the install preflight. */
+  reservedPorts?: number[];
   host?: string;
   port?: number;
   /** Needed to listen on anything but loopback. */
@@ -40,7 +47,10 @@ export interface CoreState {
   db: Db;
   chain: AnchoredChain;
   lockout: Lockout;
+  /** The single apps (the 18 from Fraymus Ultimate's seeder). */
   catalog: AppManifest[];
+  full: Catalog;
+  apps: AppOps;
   openapi: ReturnType<typeof openApiDocument>;
   opts: Required<Pick<CoreOptions, 'sessionTtlMs'>> & { version: string };
 }
@@ -54,6 +64,7 @@ export interface Core {
 }
 
 const defaultCatalog = fileURLToPath(new URL('../../../catalog/apps', import.meta.url));
+const defaultStacks = fileURLToPath(new URL('../../../catalog/stacks', import.meta.url));
 
 export function assertBindAllowed(host: string, allowRemote: boolean) {
   const loop = host === 'localhost' || isLoopback(host) || host.startsWith('127.');
@@ -111,11 +122,14 @@ export async function createCore(options: CoreOptions): Promise<Core> {
   chmodSync(dataDir, 0o700); // the database, key and receipts live here; nobody else on the machine reads them
   const db = openDb(join(dataDir, 'core.db'));
   const chain = await openAnchoredChain(dataDir, db);
+  const full = loadFullCatalog(options.catalogDir ?? defaultCatalog, options.stacksDir ?? defaultStacks);
   const state: CoreState = {
     db,
     chain,
     lockout: new Lockout(options.loginMaxFailures ?? 5, options.loginLockMs ?? 15 * 60_000),
-    catalog: loadCatalog(options.catalogDir ?? defaultCatalog),
+    catalog: full.apps,
+    full,
+    apps: new AppOps({ db, chain, catalog: full, link: options.installer ?? null, clock, reservedPorts: options.reservedPorts }),
     openapi: null as unknown as CoreState['openapi'],
     opts: { sessionTtlMs: options.sessionTtlMs ?? 12 * 60 * 60_000, version: VERSION },
   };

@@ -1,0 +1,332 @@
+{
+  "schema": "fraymus-stack/1",
+  "id": "supply",
+  "name": "Supply room",
+  "description": "Gitea, code-server, Uptime Kuma, File Browser and Excalidraw on a network of their own. The code-server password is made by the core instead of prep.sh.",
+  "members": [
+    {
+      "schema": "fraymus-app/1",
+      "id": "fraymus-gitea",
+      "name": "Gitea",
+      "description": "Your own Git server.",
+      "poweredBy": "Gitea",
+      "category": null,
+      "icon": null,
+      "order": null,
+      "sourceRepo": null,
+      "image": "gitea/gitea:latest",
+      "command": null,
+      "role": "app",
+      "dependsOn": null,
+      "restart": "unless-stopped",
+      "ports": [
+        {
+          "container": 3000,
+          "protocol": "tcp",
+          "host": 3000
+        },
+        {
+          "container": 22,
+          "protocol": "tcp",
+          "host": 2222
+        }
+      ],
+      "volumes": [
+        {
+          "source": "${storage}/stacks/supply/gitea",
+          "target": "/data",
+          "mode": null
+        }
+      ],
+      "env": [
+        {
+          "name": "USER_UID",
+          "value": "1000"
+        },
+        {
+          "name": "USER_GID",
+          "value": "1000"
+        },
+        {
+          "name": "TZ",
+          "value": "America/Los_Angeles"
+        },
+        {
+          "name": "GITEA__server__ROOT_URL",
+          "value": "http://localhost:3000/"
+        },
+        {
+          "name": "GITEA__server__SSH_DOMAIN",
+          "value": "localhost"
+        },
+        {
+          "name": "GITEA__server__SSH_PORT",
+          "value": "2222"
+        },
+        {
+          "name": "GITEA__service__DISABLE_REGISTRATION",
+          "value": "false"
+        }
+      ],
+      "ui": {
+        "port": 3000,
+        "https": false
+      },
+      "requirements": null,
+      "stack": "supply",
+      "secrets": [],
+      "gpu": null,
+      "healthcheck": null,
+      "prepare": null,
+      "configs": [],
+      "hostGateway": false,
+      "dockerExtra": {
+        "hostConfig": {},
+        "container": {}
+      }
+    },
+    {
+      "schema": "fraymus-app/1",
+      "id": "fraymus-code-server",
+      "name": "code-server",
+      "description": "VS Code in the browser.",
+      "poweredBy": "code-server",
+      "category": null,
+      "icon": null,
+      "order": null,
+      "sourceRepo": null,
+      "image": "lscr.io/linuxserver/code-server:latest",
+      "command": null,
+      "role": "app",
+      "dependsOn": null,
+      "restart": "unless-stopped",
+      "ports": [
+        {
+          "container": 8443,
+          "protocol": "tcp",
+          "host": 8443
+        }
+      ],
+      "volumes": [
+        {
+          "source": "${storage}/stacks/supply/code-server",
+          "target": "/config",
+          "mode": null
+        },
+        {
+          "source": "${storage}/stacks/supply/workspace",
+          "target": "/config/workspace",
+          "mode": null
+        }
+      ],
+      "env": [
+        {
+          "name": "PUID",
+          "value": "1000"
+        },
+        {
+          "name": "PGID",
+          "value": "1000"
+        },
+        {
+          "name": "TZ",
+          "value": "America/Los_Angeles"
+        },
+        {
+          "name": "PASSWORD",
+          "value": "${secret:CODE_SERVER_PASSWORD}"
+        },
+        {
+          "name": "DEFAULT_WORKSPACE",
+          "value": "/config/workspace"
+        }
+      ],
+      "ui": {
+        "port": 8443,
+        "https": false
+      },
+      "requirements": null,
+      "stack": "supply",
+      "secrets": [
+        {
+          "name": "CODE_SERVER_PASSWORD",
+          "generate": true,
+          "optional": false,
+          "description": "The code-server sign-in password."
+        }
+      ],
+      "gpu": null,
+      "healthcheck": null,
+      "prepare": null,
+      "configs": [],
+      "hostGateway": false,
+      "dockerExtra": {
+        "hostConfig": {},
+        "container": {}
+      }
+    },
+    {
+      "schema": "fraymus-app/1",
+      "id": "fraymus-uptime-kuma",
+      "name": "Uptime Kuma",
+      "description": "Watches whether your services are up.",
+      "poweredBy": "Uptime Kuma",
+      "category": null,
+      "icon": null,
+      "order": null,
+      "sourceRepo": null,
+      "image": "louislam/uptime-kuma:1",
+      "command": null,
+      "role": "app",
+      "dependsOn": null,
+      "restart": "unless-stopped",
+      "ports": [
+        {
+          "container": 3001,
+          "protocol": "tcp",
+          "host": 3001
+        }
+      ],
+      "volumes": [
+        {
+          "source": "${storage}/stacks/supply/uptime-kuma",
+          "target": "/app/data",
+          "mode": null
+        }
+      ],
+      "env": [
+        {
+          "name": "TZ",
+          "value": "America/Los_Angeles"
+        }
+      ],
+      "ui": {
+        "port": 3001,
+        "https": false
+      },
+      "requirements": null,
+      "stack": "supply",
+      "secrets": [],
+      "gpu": null,
+      "healthcheck": null,
+      "prepare": null,
+      "configs": [],
+      "hostGateway": false,
+      "dockerExtra": {
+        "hostConfig": {},
+        "container": {}
+      }
+    },
+    {
+      "schema": "fraymus-app/1",
+      "id": "fraymus-filebrowser",
+      "name": "File Browser (workspace)",
+      "description": "Files in the shared workspace.",
+      "poweredBy": "File Browser",
+      "category": null,
+      "icon": null,
+      "order": null,
+      "sourceRepo": null,
+      "image": "filebrowser/filebrowser:latest",
+      "command": null,
+      "role": "app",
+      "dependsOn": null,
+      "restart": "unless-stopped",
+      "ports": [
+        {
+          "container": 80,
+          "protocol": "tcp",
+          "host": 8086
+        }
+      ],
+      "volumes": [
+        {
+          "source": "${storage}/stacks/supply/workspace",
+          "target": "/srv",
+          "mode": null
+        },
+        {
+          "source": "${storage}/stacks/supply/filebrowser",
+          "target": "/database",
+          "mode": null
+        }
+      ],
+      "env": [],
+      "ui": {
+        "port": 8086,
+        "https": false
+      },
+      "requirements": null,
+      "stack": "supply",
+      "secrets": [],
+      "gpu": null,
+      "healthcheck": null,
+      "prepare": null,
+      "configs": [
+        {
+          "target": "/config/settings.json",
+          "content": "{\"port\":80,\"baseURL\":\"\",\"address\":\"\",\"log\":\"stdout\",\"database\":\"/database/filebrowser.db\",\"root\":\"/srv\"}\n"
+        }
+      ],
+      "hostGateway": false,
+      "dockerExtra": {
+        "hostConfig": {},
+        "container": {
+          "User": "root"
+        }
+      }
+    },
+    {
+      "schema": "fraymus-app/1",
+      "id": "fraymus-excalidraw",
+      "name": "Excalidraw",
+      "description": "Whiteboard.",
+      "poweredBy": "Excalidraw",
+      "category": null,
+      "icon": null,
+      "order": null,
+      "sourceRepo": null,
+      "image": "excalidraw/excalidraw:latest",
+      "command": null,
+      "role": "app",
+      "dependsOn": null,
+      "restart": "unless-stopped",
+      "ports": [
+        {
+          "container": 80,
+          "protocol": "tcp",
+          "host": 8087
+        }
+      ],
+      "volumes": [],
+      "env": [],
+      "ui": {
+        "port": 8087,
+        "https": false
+      },
+      "requirements": null,
+      "stack": "supply",
+      "secrets": [],
+      "gpu": null,
+      "healthcheck": null,
+      "prepare": null,
+      "configs": [],
+      "hostGateway": false,
+      "dockerExtra": {
+        "hostConfig": {},
+        "container": {}
+      }
+    }
+  ],
+  "leftOut": [
+    {
+      "name": "compose.docker-socket.yml",
+      "reason": "Gave code-server the Docker socket. Only the installer holds Docker now, so it is left out on purpose."
+    }
+  ],
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "fraymus-supply/docker-compose.yml"
+  }
+}

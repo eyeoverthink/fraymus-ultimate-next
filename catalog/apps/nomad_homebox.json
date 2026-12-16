@@ -27,12 +27,25 @@
       "mode": null
     }
   ],
-  "env": [],
+  "env": [
+    {
+      "name": "HBOX_AUTH_API_KEY_PEPPER",
+      "value": "${secret:HBOX_AUTH_API_KEY_PEPPER}"
+    }
+  ],
   "ui": {
     "port": 8470,
     "https": false
   },
   "requirements": null,
+  "secrets": [
+    {
+      "name": "HBOX_AUTH_API_KEY_PEPPER",
+      "generate": true,
+      "optional": false,
+      "description": "Homebox API key pepper, made once and kept."
+    }
+  ],
   "dockerExtra": {
     "hostConfig": {},
     "container": {}

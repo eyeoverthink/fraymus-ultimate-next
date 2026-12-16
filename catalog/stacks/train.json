@@ -1,0 +1,159 @@
+{
+  "schema": "fraymus-stack/1",
+  "id": "train",
+  "name": "Training bench",
+  "description": "Unsloth (NVIDIA GPU) and an optional Cloudflare tunnel, on a network of their own.",
+  "members": [
+    {
+      "schema": "fraymus-app/1",
+      "id": "fraymus-unsloth",
+      "name": "Unsloth",
+      "description": "Fine-tune small models on an NVIDIA GPU (Jupyter and Unsloth Studio).",
+      "poweredBy": "Unsloth",
+      "category": null,
+      "icon": null,
+      "order": null,
+      "sourceRepo": null,
+      "image": "unsloth/unsloth:latest",
+      "command": null,
+      "role": "app",
+      "dependsOn": null,
+      "restart": "unless-stopped",
+      "ports": [
+        {
+          "container": 8888,
+          "protocol": "tcp",
+          "host": 8888,
+          "bind": "127.0.0.1"
+        },
+        {
+          "container": 8000,
+          "protocol": "tcp",
+          "host": 8000,
+          "bind": "127.0.0.1"
+        }
+      ],
+      "volumes": [
+        {
+          "source": "${storage}/stacks/train/work",
+          "target": "/workspace/work",
+          "mode": null
+        },
+        {
+          "source": "${storage}/stacks/train/models",
+          "target": "/workspace/models",
+          "mode": null
+        },
+        {
+          "source": "${storage}/stacks/train/cache",
+          "target": "/workspace/.cache",
+          "mode": null
+        }
+      ],
+      "env": [
+        {
+          "name": "TZ",
+          "value": "UTC"
+        },
+        {
+          "name": "JUPYTER_PASSWORD",
+          "value": "${secret:UNSLOTH_JUPYTER_PASSWORD}"
+        },
+        {
+          "name": "UNSLOTH_STUDIO_PASSWORD",
+          "value": "${secret:UNSLOTH_STUDIO_PASSWORD}"
+        }
+      ],
+      "ui": {
+        "port": 8000,
+        "https": false
+      },
+      "requirements": null,
+      "stack": "train",
+      "secrets": [
+        {
+          "name": "UNSLOTH_JUPYTER_PASSWORD",
+          "generate": true,
+          "optional": false,
+          "description": "Jupyter password."
+        },
+        {
+          "name": "UNSLOTH_STUDIO_PASSWORD",
+          "generate": true,
+          "optional": false,
+          "description": "Unsloth Studio password."
+        }
+      ],
+      "gpu": "nvidia",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=5)"
+        ],
+        "intervalSec": 30,
+        "timeoutSec": 10,
+        "retries": 5,
+        "startPeriodSec": 120
+      },
+      "prepare": null,
+      "configs": [],
+      "hostGateway": false,
+      "dockerExtra": {
+        "hostConfig": {},
+        "container": {}
+      }
+    },
+    {
+      "schema": "fraymus-app/1",
+      "id": "fraymus-cloudflared",
+      "name": "Cloudflare Tunnel",
+      "description": "Reaches the training box from outside through your Cloudflare tunnel.",
+      "poweredBy": "cloudflared",
+      "category": null,
+      "icon": null,
+      "order": null,
+      "sourceRepo": null,
+      "image": "cloudflare/cloudflared:latest",
+      "command": "tunnel --no-autoupdate run",
+      "role": "app",
+      "dependsOn": null,
+      "restart": "on-failure",
+      "ports": [],
+      "volumes": [],
+      "env": [
+        {
+          "name": "TUNNEL_TOKEN",
+          "value": "${secret:CLOUDFLARE_TUNNEL_TOKEN}"
+        }
+      ],
+      "ui": null,
+      "requirements": null,
+      "stack": "train",
+      "secrets": [
+        {
+          "name": "CLOUDFLARE_TUNNEL_TOKEN",
+          "generate": false,
+          "optional": false,
+          "description": "Your tunnel token from the Cloudflare dashboard. Set it before installing."
+        }
+      ],
+      "gpu": null,
+      "healthcheck": null,
+      "prepare": null,
+      "configs": [],
+      "hostGateway": true,
+      "dockerExtra": {
+        "hostConfig": {},
+        "container": {}
+      }
+    }
+  ],
+  "leftOut": [],
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "fraymus-train/docker-compose.yml"
+  }
+}

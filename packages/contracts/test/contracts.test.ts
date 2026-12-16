@@ -43,6 +43,14 @@ const refused: [ContractName, string, (v: any) => void][] = [
   ['plan', 'a stop that carries a manifest', (v) => { v.app = {}; }],
   ['plan', 'an install with no manifest', (v) => { v.action = 'install'; }],
   ['plan', 'a relative storage root', (v) => { v.storageRoot = 'storage'; }],
+  ['plan', 'an update with no manifest', (v) => { v.action = 'update'; }],
+  ['plan', 'a rollback that carries a manifest', (v) => { v.action = 'rollback'; v.app = {}; }],
+  ['stack', 'no members', (v) => { v.members = []; }],
+  ['stack', 'a member that is not a valid app', (v) => { v.members[0].image = 'pgvector/pgvector'; }],
+  ['stack', 'a member secret with a lower-case name', (v) => { v.members[0].secrets[0].name = 'pw'; }],
+  ['stack', 'a member GPU other than nvidia', (v) => { v.members[0].gpu = 'amd'; }],
+  ['stack', 'a member port bound to another address', (v) => { v.members[0].ports[0].bind = '10.0.0.5'; }],
+  ['stack', 'a member config at a relative path', (v) => { v.members[0].configs[0].target = 'init.sql'; }],
 ];
 
 for (const [name, what, change] of refused) {

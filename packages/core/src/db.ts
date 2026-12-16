@@ -33,6 +33,22 @@ const MIGRATIONS: string[] = [
      seq INTEGER NOT NULL,
      hash TEXT NOT NULL
    );`,
+  // Step 5: installed apps and their secrets.
+  `CREATE TABLE app_installs (
+     app_id TEXT PRIMARY KEY,
+     manifest TEXT NOT NULL,
+     previous_manifest TEXT,
+     status TEXT NOT NULL CHECK (status IN ('running', 'stopped')),
+     installed_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL
+   );
+   CREATE TABLE app_secrets (
+     scope TEXT NOT NULL,
+     name TEXT NOT NULL,
+     value TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     PRIMARY KEY (scope, name)
+   );`,
 ];
 
 export function openDb(file: string): Db {

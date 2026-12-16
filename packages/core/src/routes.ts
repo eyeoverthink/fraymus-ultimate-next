@@ -1,15 +1,13 @@
-// The core's routes. Step 3 covers sign-in, users, agent tokens, the app catalog (read-only)
-// and the receipt chain. Installing apps arrives with the installer service in step 4.
+// The core's routes: sign-in, users, agent tokens and the receipt chain (step 3), and the app
+// catalog with install, start, stop, update and rollback through the installer (step 5).
 
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import type { AppManifest } from '../../contracts/src/types.ts';
-import { assertValid } from '../../contracts/src/validate.ts';
+import { readFileSync } from 'node:fs';
 import { verifyLog } from '../../receipts/src/index.ts';
 import {
   MIN_PASSWORD_LENGTH, createSession, dummyPasswordHash, hashPassword, newToken, sha256, verifyPassword, type UserRow,
 } from './auth.ts';
 import { HttpError, type Route, type RouteContext } from './http.ts';
+import type { Job } from './apps.ts';
 import type { CoreState } from './server.ts';
 
 const credentials = {
@@ -25,16 +23,6 @@ const credentials = {
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 export const isLoopback = (addr: string) => LOOPBACK.has(addr);
 
-export function loadCatalog(dir: string): AppManifest[] {
-  return readdirSync(dir)
-    .filter((f) => f.endsWith('.json'))
-    .sort()
-    .map((f) => {
-      const m = JSON.parse(readFileSync(join(dir, f), 'utf8'));
-      assertValid('app', m, `catalog/${f}`);
-      return m as AppManifest;
-    });
-}
 
 function sessionCookie(token: string, maxAgeSec: number, secure: boolean) {
   return [`fu_session=${token}`, 'Path=/', 'HttpOnly', 'SameSite=Strict', `Max-Age=${maxAgeSec}`, ...(secure ? ['Secure'] : [])].join('; ');
@@ -46,6 +34,13 @@ function isSecure(ctx: RouteContext) {
 
 function body<T>(ctx: RouteContext) {
   return ctx.body as T;
+}
+
+const forceBody = { type: 'object', additionalProperties: false, properties: { force: { type: 'boolean', description: "Accept the safety check's warnings (never its blocks)." } } };
+
+/** A started job: 202 and where to follow it. */
+function job(j: Job) {
+  return { status: 202, headers: { location: `/api/jobs/${j.id}` }, body: j };
 }
 
 export function buildRoutes(state: CoreState): Route[] {
@@ -194,6 +189,84 @@ export function buildRoutes(state: CoreState): Route[] {
         const app = catalog.find((a) => a.id === ctx.params.id);
         if (!app) throw new HttpError(404, 'No such app.');
         return { body: app };
+      },
+    },
+    {
+      method: 'GET', path: '/api/installed', access: 'guest', tag: 'apps', summary: 'Installed apps: image, running or stopped, earlier version, and whether the catalog has a newer one',
+      responses: { '200': 'One entry per installed app' },
+      handler: () => ({ body: state.apps.listInstalled() }),
+    },
+    {
+      method: 'GET', path: '/api/apps/:id/preflight', access: 'owner', tag: 'apps',
+      summary: 'What installing would do: apps installed first, the safety check, missing secrets',
+      responses: { '200': 'One entry per app the install would add', '404': 'No such app', '409': 'Already installed' },
+      handler: (ctx) => ({ body: state.apps.preflight(ctx.params.id) }),
+    },
+    {
+      method: 'POST', path: '/api/apps/:id/install', access: 'owner', tag: 'apps',
+      summary: 'Install an app, and first any app it depends on. Runs as a job.',
+      body: forceBody,
+      responses: { '202': 'Job started', '404': 'No such app', '409': 'Already installed, busy, or a secret is not set', '503': 'No installer' },
+      handler: (ctx) => job(state.apps.install(ctx.params.id, body<{ force?: boolean }>(ctx)?.force ?? false, ctx.principal!.name)),
+    },
+    {
+      method: 'POST', path: '/api/apps/:id/update', access: 'owner', tag: 'apps',
+      summary: "Update to the catalog's version, or to another tag of the same image. Rolls back by itself if the new one doesn't stay up.",
+      body: {
+        type: 'object', additionalProperties: false,
+        properties: { tag: { type: 'string', maxLength: 128 }, force: { type: 'boolean' } },
+      },
+      responses: { '202': 'Job started', '400': 'Bad tag', '409': 'Not installed, already on that version, or busy', '503': 'No installer' },
+      handler: (ctx) => job(state.apps.update(ctx.params.id, body<{ tag?: string; force?: boolean }>(ctx) ?? {}, ctx.principal!.name)),
+    },
+    {
+      method: 'POST', path: '/api/apps/:id/rollback', access: 'owner', tag: 'apps', summary: 'Go back to the version before the last update',
+      responses: { '202': 'Job started', '409': 'Not installed, nothing to roll back to, or busy', '503': 'No installer' },
+      handler: (ctx) => job(state.apps.rollback(ctx.params.id, ctx.principal!.name)),
+    },
+    ...(['start', 'stop', 'uninstall'] as const).map((action) => ({
+      method: 'POST' as const, path: `/api/apps/:id/${action}`, access: 'owner' as const, tag: 'apps',
+      summary: action === 'uninstall' ? "Uninstall an app. Its data folder stays." : `${action[0].toUpperCase()}${action.slice(1)} an installed app`,
+      responses: { '202': 'Job started', '409': action === 'uninstall' ? 'Not installed, busy, or another app depends on it' : 'Not installed, or busy', '503': 'No installer' },
+      handler: (ctx: RouteContext) => job(state.apps.simple(action, ctx.params.id, ctx.principal!.name)),
+    })),
+    {
+      method: 'GET', path: '/api/stacks', access: 'guest', tag: 'apps', summary: 'Stacks: sets of apps installed together',
+      responses: { '200': 'fraymus-stack/1 documents' },
+      handler: () => ({ body: state.full.stacks }),
+    },
+    {
+      method: 'POST', path: '/api/stacks/:id/install', access: 'owner', tag: 'apps', summary: "Install every member of a stack that isn't installed yet, in order",
+      body: forceBody,
+      responses: { '202': 'Job started', '404': 'No such stack', '409': 'All installed, busy, or a secret is not set', '503': 'No installer' },
+      handler: (ctx) => job(state.apps.installStack(ctx.params.id, body<{ force?: boolean }>(ctx)?.force ?? false, ctx.principal!.name)),
+    },
+    {
+      method: 'GET', path: '/api/jobs', access: 'owner', tag: 'apps', summary: 'Recent jobs, newest first',
+      responses: { '200': 'Up to 50 jobs' },
+      handler: () => ({ body: state.apps.recentJobs() }),
+    },
+    {
+      method: 'GET', path: '/api/jobs/:id', access: 'owner', tag: 'apps', summary: 'One job: its state and each plan the installer carried out',
+      responses: { '200': 'The job', '404': 'No such job' },
+      handler(ctx) {
+        const j = state.apps.job(ctx.params.id);
+        if (!j) throw new HttpError(404, 'No such job.');
+        return { body: j };
+      },
+    },
+    {
+      method: 'GET', path: '/api/secrets', access: 'owner', tag: 'apps', summary: 'Secrets the catalog declares and whether each is set. Never the values.',
+      responses: { '200': 'scope, name, generate, optional, usedBy, set' },
+      handler: () => ({ body: state.apps.listSecrets() }),
+    },
+    {
+      method: 'PUT', path: '/api/secrets/:scope/:name', access: 'owner', tag: 'apps', summary: 'Set a secret an app needs (a stack shares one per scope)',
+      body: { type: 'object', additionalProperties: false, required: ['value'], properties: { value: { type: 'string', minLength: 1, maxLength: 4096 } } },
+      responses: { '200': 'Set', '404': 'No app declares that secret' },
+      async handler(ctx) {
+        await state.apps.setSecret(ctx.params.scope, ctx.params.name, body<{ value: string }>(ctx).value, ctx.principal!.name);
+        return { body: { ok: true } };
       },
     },
     {

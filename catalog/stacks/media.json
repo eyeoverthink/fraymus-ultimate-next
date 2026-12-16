@@ -1,0 +1,173 @@
+{
+  "schema": "fraymus-stack/1",
+  "id": "media",
+  "name": "Media lab",
+  "description": "ComfyUI (NVIDIA GPU) and Speaches on a network of their own. Install a member on its own if you only want one; ComfyUI needs the NVIDIA Container Toolkit.",
+  "members": [
+    {
+      "schema": "fraymus-app/1",
+      "id": "fraymus-comfyui",
+      "name": "ComfyUI",
+      "description": "Image and video generation on an NVIDIA GPU.",
+      "poweredBy": "ComfyUI",
+      "category": null,
+      "icon": null,
+      "order": null,
+      "sourceRepo": null,
+      "image": "yanwk/comfyui-boot:cu128-slim",
+      "command": null,
+      "role": "app",
+      "dependsOn": null,
+      "restart": "unless-stopped",
+      "ports": [
+        {
+          "container": 8188,
+          "protocol": "tcp",
+          "host": 8188,
+          "bind": "127.0.0.1"
+        }
+      ],
+      "volumes": [
+        {
+          "source": "${storage}/stacks/media/comfyui/models",
+          "target": "/root/ComfyUI/models",
+          "mode": null
+        },
+        {
+          "source": "${storage}/stacks/media/comfyui/output",
+          "target": "/root/ComfyUI/output",
+          "mode": null
+        },
+        {
+          "source": "${storage}/stacks/media/comfyui/custom_nodes",
+          "target": "/root/ComfyUI/custom_nodes",
+          "mode": null
+        }
+      ],
+      "env": [
+        {
+          "name": "TZ",
+          "value": "UTC"
+        },
+        {
+          "name": "CLI_ARGS",
+          "value": ""
+        }
+      ],
+      "ui": {
+        "port": 8188,
+        "https": false
+      },
+      "requirements": null,
+      "stack": "media",
+      "secrets": [],
+      "gpu": "nvidia",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8188/system_stats', timeout=5)"
+        ],
+        "intervalSec": 30,
+        "timeoutSec": 10,
+        "retries": 5,
+        "startPeriodSec": 120
+      },
+      "prepare": null,
+      "configs": [],
+      "hostGateway": false,
+      "dockerExtra": {
+        "hostConfig": {},
+        "container": {}
+      }
+    },
+    {
+      "schema": "fraymus-app/1",
+      "id": "fraymus-speaches",
+      "name": "Speaches",
+      "description": "Speech to text and text to speech with an OpenAI-style API.",
+      "poweredBy": "Speaches",
+      "category": null,
+      "icon": null,
+      "order": null,
+      "sourceRepo": null,
+      "image": "ghcr.io/speaches-ai/speaches:latest-cpu",
+      "command": null,
+      "role": "app",
+      "dependsOn": null,
+      "restart": "unless-stopped",
+      "ports": [
+        {
+          "container": 8000,
+          "protocol": "tcp",
+          "host": 8010,
+          "bind": "127.0.0.1"
+        }
+      ],
+      "volumes": [
+        {
+          "source": "${storage}/stacks/media/speaches",
+          "target": "/home/ubuntu/.cache/huggingface/hub",
+          "mode": null
+        }
+      ],
+      "env": [
+        {
+          "name": "TZ",
+          "value": "UTC"
+        },
+        {
+          "name": "WHISPER__MODEL",
+          "value": "Systran/faster-whisper-small"
+        },
+        {
+          "name": "API_KEY",
+          "value": "${secret:SPEACHES_API_KEY}"
+        }
+      ],
+      "ui": null,
+      "requirements": null,
+      "stack": "media",
+      "secrets": [
+        {
+          "name": "SPEACHES_API_KEY",
+          "generate": true,
+          "optional": false,
+          "description": "Key every Speaches caller sends."
+        }
+      ],
+      "gpu": null,
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "python3",
+          "-c",
+          "import os,urllib.request as u; u.urlopen(u.Request('http://localhost:8000/health', headers={'Authorization': 'Bearer ' + os.environ['API_KEY']}), timeout=5)"
+        ],
+        "intervalSec": 30,
+        "timeoutSec": 10,
+        "retries": 5,
+        "startPeriodSec": 30
+      },
+      "prepare": null,
+      "configs": [],
+      "hostGateway": false,
+      "dockerExtra": {
+        "hostConfig": {},
+        "container": {}
+      }
+    }
+  ],
+  "leftOut": [
+    {
+      "name": "media-worker",
+      "reason": "Its image is built from the worker/ folder (ffmpeg and Blender, no network). Building images is not part of the installer yet."
+    }
+  ],
+  "origin": {
+    "repo": "eyeoverthink/fraymus-ultimate",
+    "commit": "0cd5dbf834bdb4edf7b1f8fb16bf93a2ebf815aa",
+    "path": "fraymus-media/docker-compose.yml"
+  }
+}

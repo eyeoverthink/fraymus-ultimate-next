@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraymus.local/schemas/stack.schema.json",
+  "title": "Fraymus stack (fraymus-stack/1)",
+  "description": "A set of apps installed together, each one a fraymus-app/1 manifest with stack set to this id. Replaces the docker-compose folders Fraymus Ultimate kept beside the admin app (fraymus-spine, fraymus-supply, fraymus-media, fraymus-train) and their prep.sh scripts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "name", "description", "members", "leftOut"],
+  "properties": {
+    "schema": { "const": "fraymus-stack/1" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,30}$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "description": { "type": "string", "maxLength": 1000 },
+    "members": {
+      "description": "Installed in this order, so a member comes after the one it depends on.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "https://fraymus.local/schemas/app-manifest.schema.json" }
+    },
+    "leftOut": {
+      "description": "Parts of the original stack that are not members yet, and why.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "reason"],
+        "properties": { "name": { "type": "string" }, "reason": { "type": "string" } }
+      }
+    },
+    "origin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repo", "commit", "path"],
+      "properties": {
+        "repo": { "type": "string" },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "path": { "type": "string" }
+      }
+    }
+  }
+}

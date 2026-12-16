@@ -33,3 +33,34 @@ What passing looks like: `install: HTTP 200, done`, `stop: HTTP 200, done`, `sta
 
 To remove the test app: `docker compose -p fraymus-app-nomad_kiwix_server down` (its data in
 /opt/fraymus/storage/zim stays).
+
+# Step 5 live check: Kiwix from the catalog
+
+After the step 4 check, with the core and installer running (rebuild both images first:
+`docker compose -f deploy/compose.yml up -d --build`). Remove step 4's test Kiwix if it is still
+there, so the core installs it itself: `docker compose -p fraymus-app-nomad_kiwix_server down`.
+
+```bash
+# 1. Make the owner account (once), from this machine.
+curl -s -X POST http://127.0.0.1:8380/api/setup -H 'content-type: application/json' \
+  -d '{"username":"vaughn","password":"<at least 12 characters>"}'
+
+# 2. Install Kiwix through the core, update it to 3.8.2, roll back to 3.8.1, and try a tag
+#    that doesn't exist. Each step goes core → signed plan → installer → docker compose.
+docker exec -e FRAYMUS_OWNER=vaughn -e FRAYMUS_PASSWORD='<that password>' fraymus_core \
+  node --disable-warning=ExperimentalWarning scripts/live-catalog-check.mts
+
+# 3. Look at it yourself.
+open http://127.0.0.1:8090        # or visit it in a browser on that machine
+ls /opt/fraymus/storage/zim       # wikipedia_en_100_mini_2026-01.zim and kiwix-library.xml
+```
+
+What passing looks like: five `PASS` lines and `All 5 checks passed.` Kiwix's first install
+downloads the mini Wikipedia (about 4.5 MB) from the fraymus-ultimate repo on GitHub and checks
+its sha256 before using it. If that repo is private, the download fails and the install says so;
+copy `install/wikipedia_en_100_mini_2026-01.zim` from your checkout into
+`/opt/fraymus/storage/zim/` and run the check again (the download is skipped when the file is
+there).
+
+The update step pulls `ghcr.io/kiwix/kiwix-serve:3.8.2`; the failed update must leave 3.8.1
+running and the page still up.

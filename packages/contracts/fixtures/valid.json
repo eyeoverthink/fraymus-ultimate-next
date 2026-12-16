@@ -151,5 +151,83 @@
     "force": false,
     "issuedAt": "2026-12-16T02:30:00Z",
     "expiresAt": "2026-12-16T02:35:00Z"
+  },
+  "stack": {
+    "schema": "fraymus-stack/1",
+    "id": "spine",
+    "name": "Agency spine",
+    "description": "Example stack with one member.",
+    "members": [
+      {
+        "schema": "fraymus-app/1",
+        "id": "fraymus-pgvector",
+        "name": "PostgreSQL with pgvector",
+        "image": "pgvector/pgvector:pg16",
+        "role": "dependency",
+        "dependsOn": null,
+        "restart": "unless-stopped",
+        "ports": [
+          {
+            "container": 5432,
+            "protocol": "tcp",
+            "host": 5433,
+            "bind": "127.0.0.1"
+          }
+        ],
+        "volumes": [
+          {
+            "source": "${storage}/stacks/spine/pgvector",
+            "target": "/var/lib/postgresql/data",
+            "mode": null
+          }
+        ],
+        "env": [
+          {
+            "name": "POSTGRES_PASSWORD",
+            "value": "${secret:POSTGRES_PASSWORD}"
+          }
+        ],
+        "ui": null,
+        "requirements": null,
+        "stack": "spine",
+        "secrets": [
+          {
+            "name": "POSTGRES_PASSWORD",
+            "generate": true,
+            "optional": false
+          }
+        ],
+        "gpu": null,
+        "healthcheck": {
+          "test": [
+            "CMD-SHELL",
+            "pg_isready -U fraymus"
+          ],
+          "intervalSec": 10,
+          "timeoutSec": 5,
+          "retries": 10,
+          "startPeriodSec": 0
+        },
+        "prepare": null,
+        "configs": [
+          {
+            "target": "/docker-entrypoint-initdb.d/10-init.sql",
+            "content": "CREATE EXTENSION IF NOT EXISTS vector;\n"
+          }
+        ],
+        "hostGateway": false,
+        "shmSizeMB": 256,
+        "dockerExtra": {
+          "hostConfig": {},
+          "container": {}
+        }
+      }
+    ],
+    "leftOut": [
+      {
+        "name": "media-worker",
+        "reason": "built from a local folder"
+      }
+    ]
   }
 }

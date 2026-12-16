@@ -4,7 +4,7 @@ A modern rebuild of [Fraymus Ultimate](https://github.com/eyeoverthink/fraymus-u
 
 The full map of the original and the 16-step plan are in the Claude Doc "Fraymus Ultimate: map and modern rebuild plan".
 
-**Status: steps 1 to 4 of 16 are built.** Step 4's live install check still has to run on a machine with Docker (`deploy/LIVE-CHECK.md`).
+**Status: steps 1 to 5 of 16 are built.** The live checks for steps 4 and 5 still have to run on a machine with Docker (`deploy/LIVE-CHECK.md`).
 
 ## Step 1: contracts and the catalog import
 
@@ -73,6 +73,25 @@ Only health, setup and sign-in are public. The tests call every other route with
 A plan is refused if it is unsigned, signed by another key, changed after signing, expired, dated in the future, valid for too long, or already used. A correctly signed plan is still refused if the app asks for the Docker socket, a system folder or the box's own files. Warnings (a moving tag, an unknown registry, a path outside storage) need the owner's `force`; a block never yields to it. Docker runs through an argument list, never a shell.
 
 The core writes `keys/receipts.pub` next to its key, and the installer is given only that file.
+
+## Step 5: the app catalog
+
+| Path | What it is |
+| --- | --- |
+| `packages/core/src/apps.ts` | Install (dependencies first), start, stop, update, roll back and uninstall, as jobs. The core checks everything a job touches before the first plan goes out, signs each plan just before sending it, and writes a receipt for every outcome |
+| `packages/core/src/catalog.ts` | Loads `catalog/apps` and `catalog/stacks`, and checks ids, dependencies and secrets across them |
+| `packages/installer/src/service.ts` | Update and rollback, ported from `DockerService.updateContainer`: pull the new image first, swap, wait until it stays up or passes its health check (`_awaitContainerReady`), and put the old version back if it doesn't. A failed install is taken away again (`_cleanupFailedInstallation`); data always stays |
+| `packages/import-nomad/src/additions.ts` | What Fraymus Ultimate did for single apps in code, now in their manifests: Kiwix's mini Wikipedia download (now checked against its sha256) and library, Jellyfin's media folders, the Homebox pepper |
+| `catalog/stacks/` | The four Fraymus stacks (spine, supply, media, train) as `fraymus-stack/1` files: 14 apps. Secrets the `prep.sh` scripts made are made by the core instead, and each stack gets a network of its own, as before |
+| `scripts/live-catalog-check.mts` | The step 5 live check: Kiwix installs, serves its Wikipedia, updates to 3.8.2, rolls back, and a bad tag changes nothing |
+
+New routes (owner only for anything that changes something): `GET /api/installed`, `GET /api/apps/:id/preflight`, `POST /api/apps/:id/{install,update,rollback,start,stop,uninstall}`, `GET /api/stacks`, `POST /api/stacks/:id/install`, `GET /api/jobs`, `GET /api/jobs/:id`, `GET /api/secrets`, `PUT /api/secrets/:scope/:name`. An action answers 202 with a job; `GET /api/jobs/:id` follows it.
+
+New manifest fields, all optional: `secrets` (with `${secret:NAME}` in env values), `stack`, `gpu: "nvidia"`, `healthcheck`, `prepare` (a one-off step in a throwaway container of the same image, before the app starts), `configs` (small read-only files), `hostGateway`, `shmSizeMB`, and `bind` on a port. Install plans gain `update` and `rollback`.
+
+How update works: `POST /api/apps/:id/update` with no body moves to the catalog's version; `{"tag": "3.8.2"}` moves to another tag of the same image. The installer pulls first, so an image that can't be pulled changes nothing. The previous compose file is kept as the way back, so `rollback` works later too, and a second rollback goes forward again.
+
+Not carried over yet: Calibre-Web's empty library (needs the bundled `metadata.db`), the self-signed certificates for Vaultwarden and MeshCore Web (made with openssl outside their images), Ollama's GPU detection, the media stack's `media-worker` (its image is built from a local folder), checking registries for new versions, and the supply stack's optional Docker socket for code-server, which is left out on purpose.
 
 ## Run it
 

@@ -5,41 +5,154 @@
   "description": "One installable program: what to run, how to wire it, and how to show it. Replaces a row in Fraymus Ultimate's services table.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "id", "name", "image", "role", "restart", "ports", "volumes", "env", "ui", "dependsOn", "requirements", "dockerExtra"],
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "image",
+    "role",
+    "restart",
+    "ports",
+    "volumes",
+    "env",
+    "ui",
+    "dependsOn",
+    "requirements",
+    "dockerExtra"
+  ],
   "properties": {
-    "schema": { "const": "fraymus-app/1" },
+    "schema": {
+      "const": "fraymus-app/1"
+    },
     "id": {
       "description": "Also the container name and its name on the app network.",
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_.-]{1,62}$"
     },
-    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
-    "description": { "type": ["string", "null"], "maxLength": 500 },
-    "poweredBy": { "type": ["string", "null"], "maxLength": 80 },
-    "category": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9-]*$" },
-    "icon": { "type": ["string", "null"], "pattern": "^Icon[A-Za-z0-9]+$" },
-    "order": { "type": ["integer", "null"], "minimum": 0 },
-    "sourceRepo": { "type": ["string", "null"], "pattern": "^https://" },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "poweredBy": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 80
+    },
+    "category": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "icon": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^Icon[A-Za-z0-9]+$"
+    },
+    "order": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "sourceRepo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^https://"
+    },
     "image": {
       "description": "Image reference with a tag or digest. A bare name with no tag is refused so installs stay reproducible.",
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9._/-]*(:[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]{64})?$",
-      "anyOf": [{ "pattern": ":[A-Za-z0-9._-]+(@sha256:[a-f0-9]{64})?$" }, { "pattern": "@sha256:[a-f0-9]{64}$" }]
+      "anyOf": [
+        {
+          "pattern": ":[A-Za-z0-9._-]+(@sha256:[a-f0-9]{64})?$"
+        },
+        {
+          "pattern": "@sha256:[a-f0-9]{64}$"
+        }
+      ]
     },
-    "command": { "type": ["string", "null"] },
-    "role": { "enum": ["app", "dependency"], "description": "A dependency is installed for other apps and is not shown as a tile." },
-    "dependsOn": { "type": ["string", "null"], "pattern": "^[a-z0-9][a-z0-9_.-]{1,62}$" },
-    "restart": { "enum": ["no", "always", "unless-stopped", "on-failure"] },
+    "command": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "role": {
+      "enum": [
+        "app",
+        "dependency"
+      ],
+      "description": "A dependency is installed for other apps and is not shown as a tile."
+    },
+    "dependsOn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z0-9][a-z0-9_.-]{1,62}$"
+    },
+    "restart": {
+      "enum": [
+        "no",
+        "always",
+        "unless-stopped",
+        "on-failure"
+      ]
+    },
     "ports": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["container", "protocol", "host"],
+        "required": [
+          "container",
+          "protocol",
+          "host"
+        ],
         "properties": {
-          "container": { "type": "integer", "minimum": 1, "maximum": 65535 },
-          "protocol": { "enum": ["tcp", "udp"] },
-          "host": { "type": ["integer", "null"], "minimum": 1, "maximum": 65535, "description": "null means exposed on the app network only, not published on the host." }
+          "container": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "protocol": {
+            "enum": [
+              "tcp",
+              "udp"
+            ]
+          },
+          "host": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 65535,
+            "description": "null means exposed on the app network only, not published on the host."
+          },
+          "bind": {
+            "description": "Host address to publish on. Leave out to publish on every address, as the Project NOMAD apps do; 127.0.0.1 keeps the port on this machine.",
+            "type": "string",
+            "pattern": "^(127\\.0\\.0\\.1|0\\.0\\.0\\.0)$"
+          }
         }
       }
     },
@@ -48,15 +161,28 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["source", "target", "mode"],
+        "required": [
+          "source",
+          "target",
+          "mode"
+        ],
         "properties": {
           "source": {
             "description": "Host path. ${storage} stands for the box's storage root and is filled in at install time.",
             "type": "string",
             "pattern": "^(\\$\\{storage\\}(/[^:]*)?|/[^:]*)$"
           },
-          "target": { "type": "string", "pattern": "^/[^:]*$" },
-          "mode": { "type": ["string", "null"], "pattern": "^[a-z,]+$" }
+          "target": {
+            "type": "string",
+            "pattern": "^/[^:]*$"
+          },
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z,]+$"
+          }
         }
       }
     },
@@ -65,57 +191,279 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "value"],
+        "required": [
+          "name",
+          "value"
+        ],
         "properties": {
-          "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
-          "value": { "type": "string" }
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "value": {
+            "type": "string"
+          }
         }
-      }
+      },
+      "description": "Values are literal, except ${secret:NAME}, which the core fills in from a secret the manifest declares. The installer refuses a value with a secret left unfilled."
     },
     "ui": {
       "description": "Where the app opens: a host port (optionally https) or a path in the main app.",
       "oneOf": [
-        { "type": "null" },
         {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["port", "https"],
-          "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 65535 }, "https": { "type": "boolean" } }
+          "type": "null"
         },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["path"],
-          "properties": { "path": { "type": "string", "pattern": "^/" } }
+          "required": [
+            "port",
+            "https"
+          ],
+          "properties": {
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "https": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^/"
+            }
+          }
         }
       ]
     },
     "requirements": {
       "oneOf": [
-        { "type": "null" },
+        {
+          "type": "null"
+        },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["minMemoryMB", "minDiskMB"],
-          "properties": { "minMemoryMB": { "type": "integer", "minimum": 0 }, "minDiskMB": { "type": "integer", "minimum": 0 } }
+          "required": [
+            "minMemoryMB",
+            "minDiskMB"
+          ],
+          "properties": {
+            "minMemoryMB": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minDiskMB": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       ]
+    },
+    "stack": {
+      "description": "The stack this app belongs to. Stack members share secrets and a private network of their own (fraymus-stack-<stack>) instead of the app network.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z][a-z0-9-]{0,30}$"
+    },
+    "secrets": {
+      "description": "Secrets the env refers to as ${secret:NAME}. The core makes a random value for generate: true; the owner sets the others. Shared by every member of a stack.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "generate",
+          "optional"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+          },
+          "generate": {
+            "type": "boolean"
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "An optional secret the owner has not set is filled in as an empty string."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      }
+    },
+    "gpu": {
+      "description": "nvidia reserves every NVIDIA GPU (needs the NVIDIA Container Toolkit on the host).",
+      "enum": [
+        null,
+        "nvidia"
+      ]
+    },
+    "healthcheck": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "test",
+            "intervalSec",
+            "timeoutSec",
+            "retries",
+            "startPeriodSec"
+          ],
+          "properties": {
+            "test": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "string"
+              },
+              "description": "Docker healthcheck form: [\"CMD\", program, args...] or [\"CMD-SHELL\", \"command line\"]. The installer checks the first word."
+            },
+            "intervalSec": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600
+            },
+            "timeoutSec": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600
+            },
+            "retries": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "startPeriodSec": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3600
+            }
+          }
+        }
+      ]
+    },
+    "prepare": {
+      "description": "A one-off step run in a throwaway container of the same image, with the same volumes and env, before the app starts. It must be safe to run again (the installer runs it on every start). Replaces Fraymus Ultimate's hard-coded pre-install actions.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "command",
+            "user"
+          ],
+          "properties": {
+            "command": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "user": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_:-]*$"
+            }
+          }
+        }
+      ]
+    },
+    "configs": {
+      "description": "Small read-only files placed in the container (config files the original stacks mounted from their folder).",
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target",
+          "content"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "pattern": "^/[^:]*$"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 65536
+          }
+        }
+      }
+    },
+    "hostGateway": {
+      "description": "Adds host.docker.internal pointing at the host (for an app that calls Ollama or another service on the host).",
+      "type": "boolean"
+    },
+    "shmSizeMB": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536
     },
     "dockerExtra": {
       "description": "Docker create settings this schema does not model yet, kept so nothing is lost. Split into HostConfig and top-level keys.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["hostConfig", "container"],
-      "properties": { "hostConfig": { "type": "object" }, "container": { "type": "object" } }
+      "required": [
+        "hostConfig",
+        "container"
+      ],
+      "properties": {
+        "hostConfig": {
+          "type": "object"
+        },
+        "container": {
+          "type": "object"
+        }
+      }
     },
     "origin": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["repo", "commit", "path"],
+      "required": [
+        "repo",
+        "commit",
+        "path"
+      ],
       "properties": {
-        "repo": { "type": "string" },
-        "commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
-        "path": { "type": "string" }
+        "repo": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "path": {
+          "type": "string"
+        }
       }
     }
   }

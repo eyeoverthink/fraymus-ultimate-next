@@ -13,19 +13,26 @@ export const CLOCK_SKEW_MS = 30_000;
 
 export interface PlanRequest {
   action: InstallPlan['action'];
-  app: AppManifest;
+  /** Needed for install and update; for the other actions only its id is used, or give appId. */
+  app?: AppManifest;
+  appId?: string;
   storageRoot: string;
   network: string;
   force?: boolean;
 }
 
+const CARRIES_APP = new Set<InstallPlan['action']>(['install', 'update']);
+
 export async function signPlan(req: PlanRequest, signer: Signer, now = Date.now(), lifetimeMs = MAX_PLAN_LIFETIME_MS): Promise<SignedPlan> {
+  const appId = req.app?.id ?? req.appId;
+  if (!appId) throw new Error('A plan needs the app or its id.');
+  if (CARRIES_APP.has(req.action) && !req.app) throw new Error(`A ${req.action} plan needs the app manifest.`);
   const plan: InstallPlan = {
     schema: 'fraymus-install-plan/1',
     id: randomUUID(),
     action: req.action,
-    appId: req.app.id,
-    app: req.action === 'install' ? req.app : null,
+    appId,
+    app: CARRIES_APP.has(req.action) ? req.app! : null,
     storageRoot: req.storageRoot,
     network: req.network,
     force: req.force ?? false,

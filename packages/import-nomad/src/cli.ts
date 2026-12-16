@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { assertValid } from '../../contracts/src/validate.ts';
 import { extractSeedRows, SEEDER_PATH } from './extract.ts';
 import { rowToManifest, manifestToRow, diffRows } from './convert.ts';
+import { withAdditions } from './additions.ts';
 
 const [src, outArg] = process.argv.slice(2);
 if (!src) {
@@ -35,7 +36,9 @@ for (const row of rows) {
     problems++;
     console.error(`DIFF ${d.app}.${d.field}: ${JSON.stringify(d.original)} -> ${JSON.stringify(d.roundTrip)}`);
   }
-  writeFileSync(join(out, `${manifest.id}.json`), JSON.stringify(manifest, null, 2) + '\n');
+  const full = withAdditions(manifest);
+  assertValid('app', full, `app ${manifest.id} with its additions`);
+  writeFileSync(join(out, `${manifest.id}.json`), JSON.stringify(full, null, 2) + '\n');
 }
 console.log(`${rows.length} apps from ${origin.repo}@${origin.commit.slice(0, 7)} -> ${out}; ${problems} differences`);
 process.exit(problems ? 1 : 0);

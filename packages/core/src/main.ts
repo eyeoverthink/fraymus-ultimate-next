@@ -1,15 +1,32 @@
 // Starts the core: node packages/core/src/main.ts
 // FRAYMUS_DATA_DIR (default ./data), FRAYMUS_HOST (default 127.0.0.1), FRAYMUS_PORT (default 8380),
 // FRAYMUS_ALLOW_REMOTE=1 to listen on another address.
+// FRAYMUS_INSTALLER_SOCKET: the installer's socket; without it apps can be browsed but not installed.
+// FRAYMUS_STORAGE_ROOT (default /opt/fraymus/storage): the host folder apps keep their data in.
+// FRAYMUS_APP_NETWORK (default fraymus_apps), FRAYMUS_RESERVED_PORTS (default 8380).
 import { createCore } from './server.ts';
+import { sendPlan } from '../../installer/src/http.ts';
 
+const socket = process.env.FRAYMUS_INSTALLER_SOCKET;
 const core = await createCore({
   dataDir: process.env.FRAYMUS_DATA_DIR ?? 'data',
   host: process.env.FRAYMUS_HOST ?? '127.0.0.1',
   port: Number(process.env.FRAYMUS_PORT ?? 8380),
   allowRemote: process.env.FRAYMUS_ALLOW_REMOTE === '1',
+  reservedPorts: (process.env.FRAYMUS_RESERVED_PORTS ?? '8380').split(',').map(Number),
+  installer: socket
+    ? {
+        storageRoot: process.env.FRAYMUS_STORAGE_ROOT ?? '/opt/fraymus/storage',
+        network: process.env.FRAYMUS_APP_NETWORK ?? 'fraymus_apps',
+        async send(signed) {
+          const { status, outcome } = await sendPlan(socket, signed);
+          if (!outcome || typeof outcome.status !== 'string') throw new Error(`The installer answered HTTP ${status} without an outcome.`);
+          return outcome;
+        },
+      }
+    : null,
 });
 const { url } = await core.listen();
 const setup = core.state.db.prepare('SELECT COUNT(*) AS n FROM users').get() as { n: number };
-console.log(`Fraymus core listening on ${url}${setup.n === 0 ? ' — no owner yet: POST /api/setup from this machine' : ''}`);
+console.log(`Fraymus core listening on ${url}${setup.n === 0 ? ' — no owner yet: POST /api/setup from this machine' : ''}${socket ? '' : ' (no installer: apps are read-only)'}`);
 for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => void core.close().then(() => process.exit(0)));

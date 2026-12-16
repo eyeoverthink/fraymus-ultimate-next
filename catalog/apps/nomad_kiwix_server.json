@@ -33,6 +33,14 @@
     "https": false
   },
   "requirements": null,
+  "prepare": {
+    "command": [
+      "sh",
+      "-c",
+      "set -eu; cd /data; Z=wikipedia_en_100_mini_2026-01.zim; U=https://github.com/eyeoverthink/fraymus-ultimate/raw/refs/heads/main/install/$Z; S=2811724b72fd34a0728c28b7456d3d6866579019fbbe7ffe28528f3450c252db; if [ -s kiwix-library.xml ]; then exit 0; fi; if [ ! -f \"$Z\" ]; then wget -q -O \"$Z.part\" \"$U\"; echo \"$S  $Z.part\" | sha256sum -c -; mv \"$Z.part\" \"$Z\"; fi; kiwix-manage kiwix-library.xml add \"$Z\"; chmod 644 kiwix-library.xml \"$Z\""
+    ],
+    "user": "root"
+  },
   "dockerExtra": {
     "hostConfig": {},
     "container": {}

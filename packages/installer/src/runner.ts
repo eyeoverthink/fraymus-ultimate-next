@@ -39,6 +39,12 @@ export const composeArgs = {
   up: (project: string, file: string) => ['compose', '-p', project, '-f', file, 'up', '-d', '--pull', 'missing', '--remove-orphans'],
   start: (project: string, file: string) => ['compose', '-p', project, '-f', file, 'start'],
   stop: (project: string, file: string) => ['compose', '-p', project, '-f', file, 'stop'],
+  pull: (project: string, file: string) => ['compose', '-p', project, '-f', file, 'pull', '--quiet'],
+  /** Every container of the project, running or not, as JSON. */
+  ps: (project: string, file: string) => ['compose', '-p', project, '-f', file, 'ps', '--all', '--format', 'json'],
+  logs: (project: string, file: string) => ['compose', '-p', project, '-f', file, 'logs', '--no-color', '--tail', '40'],
+  networkInspect: (name: string) => ['network', 'inspect', '--format', '{{.Name}}', name],
+  networkCreate: (name: string) => ['network', 'create', '--label', 'fraymus.stack=true', name],
   // No -v: an app's data stays on disk after an uninstall.
   down: (project: string, file: string) => ['compose', '-p', project, '-f', file, 'down', '--remove-orphans'],
 };

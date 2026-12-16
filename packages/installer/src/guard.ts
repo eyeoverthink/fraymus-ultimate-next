@@ -21,6 +21,9 @@ const SYSTEM_BLOCK_PREFIXES = ['/etc', '/proc', '/sys', '/boot', '/dev', '/run',
 /** Registries the curated apps come from; anything else is allowed with a warning. */
 const TRUSTED_REGISTRIES = ['docker.io', 'registry-1.docker.io', 'ghcr.io', 'lscr.io', 'quay.io'];
 
+/** Config files are for small settings files, not data. */
+export const MAX_CONFIG_BYTES = 128 * 1024;
+
 /** Container settings the installer knows how to pass on. Anything else in dockerExtra is refused. */
 const ALLOWED_EXTRA = { hostConfig: [] as string[], container: ['User'] };
 
@@ -140,5 +143,25 @@ export function evaluateManifest(m: AppManifest, opts: ManifestGuardOptions): Gu
     else if (p.host < 1024) warnings.push(`Host port ${p.host} is a privileged port.`);
   }
   if (m.dependsOn === m.id) blocked.push('An app cannot depend on itself.');
+
+  // The core fills in ${secret:NAME} before it signs; one left over means a secret is missing.
+  for (const e of m.env) {
+    if (e.value.includes('${secret:')) blocked.push(`Env ${e.name} still refers to a secret that was not filled in.`);
+  }
+  if (m.healthcheck) {
+    const [kind, ...rest] = m.healthcheck.test;
+    if (kind !== 'CMD' && kind !== 'CMD-SHELL') blocked.push('A health check starts with CMD or CMD-SHELL.');
+    else if (kind === 'CMD-SHELL' && rest.length !== 1) blocked.push('A CMD-SHELL health check has exactly one command line.');
+  }
+  const targets = new Set<string>();
+  let configBytes = 0;
+  for (const c of m.configs ?? []) {
+    if (c.target.split('/').includes('..')) blocked.push(`Config target ${c.target} must not contain "..".`);
+    if (targets.has(c.target)) blocked.push(`Config target ${c.target} is listed twice.`);
+    targets.add(c.target);
+    configBytes += Buffer.byteLength(c.content);
+  }
+  if (configBytes > MAX_CONFIG_BYTES) blocked.push(`Config files add up to ${configBytes} bytes; the limit is ${MAX_CONFIG_BYTES}.`);
+  if (m.prepare && !m.prepare.command.length) blocked.push('A prepare step needs a command.');
   return { blocked, warnings };
 }

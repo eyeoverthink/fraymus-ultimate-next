@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validate } from '../../contracts/src/index.ts';
-import { extractSeedRows, rowToManifest, manifestToRow, diffRows, STORAGE_TOKEN, SEEDER_PATH } from '../src/index.ts';
+import { extractSeedRows, rowToManifest, manifestToRow, diffRows, withAdditions, STORAGE_TOKEN, SEEDER_PATH } from '../src/index.ts';
 
 const fixture = fileURLToPath(new URL('./fixtures/fraymus-ultimate-0cd5dbf', import.meta.url));
 const catalogDir = fileURLToPath(new URL('../../../catalog/apps', import.meta.url));
@@ -56,7 +56,7 @@ test('the committed catalog matches a fresh import, file for file', () => {
   const files = readdirSync(catalogDir).filter((f) => f.endsWith('.json')).sort();
   assert.deepEqual(files, EXPECTED_IDS.map((id) => `${id}.json`).sort());
   for (const row of extractSeedRows(fixture)) {
-    const fresh = JSON.stringify(rowToManifest(row, origin), null, 2) + '\n';
+    const fresh = JSON.stringify(withAdditions(rowToManifest(row, origin)), null, 2) + '\n';
     assert.equal(readFileSync(join(catalogDir, `${row.service_name}.json`), 'utf8'), fresh, row.service_name);
   }
 });
