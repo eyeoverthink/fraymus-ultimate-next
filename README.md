@@ -4,7 +4,7 @@ A modern rebuild of [Fraymus Ultimate](https://github.com/eyeoverthink/fraymus-u
 
 The full map of the original and the 16-step plan are in the Claude Doc "Fraymus Ultimate: map and modern rebuild plan".
 
-**Status: step 1 of 16 is built.**
+**Status: steps 1 and 2 of 16 are built.**
 
 ## Step 1: contracts and the catalog import
 
@@ -25,6 +25,19 @@ The seeder is TypeScript that imports AdonisJS. The importer parses it with the 
 ### What "zero differences" means
 
 For each app, the manifest is turned back into the row the seeder would write and compared field by field. Text, numbers and flags must be identical. `container_config` and `metadata` are JSON, so they're compared by value with object keys sorted (key order in a Docker create body has no meaning) and array order kept. 7 of the 18 configs also come back byte-for-byte; the other 11 differ only in key order.
+
+## Step 2: one receipt chain
+
+| Path | What it is |
+| --- | --- |
+| `packages/receipts/src/chain.ts` | The signed chain, ported from the Scott OS workspace (same scheme as Agent Factory's ledger): canonical JSON, SHA-256, `prevHash` links, Ed25519 signatures. Adds saved keys, canonical-base64 signatures and a strict one-way-to-write log line |
+| `packages/receipts/src/log.ts` | A receipt log on disk (JSON lines, mode 600), appended in order under concurrent writes, refused on open if it doesn't verify |
+| `packages/receipts/src/legacy.ts` | Checks a Fraymus Ultimate run_shell receipt log with the same rule as `run_shell.ts`, then imports it: one signed `TOOL_RESULT` record per old receipt, naming the old receipt's hash at its original time |
+| `packages/receipts/test/fixtures/fraymus-ultimate-run-shell-receipts.jsonl` | Five receipts written by Fraymus Ultimate's own `makeReceipt` (rebuild with `scripts/make-run-shell-fixture.mts`) |
+
+What the tests check: a 1,000-record chain verifies; changing any single byte of a log fails (every byte of a 4-record log, and 300 spread-out bytes of the 1,000-record log); removing, reordering, adding a field or signing with another key fails; a saved key reloads and continues the chain; and the sample run_shell log imports and verifies, while an edited one is refused before anything is imported.
+
+One limit to know: a chain alone can't tell that its newest records were cut off. The head hash has to be kept somewhere else too; step 3 will keep it in the core's database.
 
 ## Run it
 

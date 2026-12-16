@@ -9,3 +9,7 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 | `packages/import-nomad/test/fixtures/fraymus-ultimate-0cd5dbf/admin/constants/service_names.ts` | fraymus-ultimate `admin/constants/service_names.ts` at 0cd5dbf | None. Test fixture |
 | `packages/import-nomad/test/fixtures/fraymus-ultimate-0cd5dbf/admin/constants/kiwix.ts` | fraymus-ultimate `admin/constants/kiwix.ts` at 0cd5dbf | None. Test fixture |
 | `catalog/apps/*.json` | Generated from the seeder above | Same data in the `fraymus-app/1` format; storage paths written as `${storage}` |
+| `packages/receipts/src/legacy.ts` (`verifyShellReceipts`) | fraymus-ultimate `admin/app/utils/agent_tools/run_shell.ts` (`verifyReceipts`) at 0cd5dbf | Same rule, rewritten; plus the import into the signed chain |
+| `packages/receipts/test/fixtures/fraymus-ultimate-run-shell-receipts.jsonl` | Written by fraymus-ultimate's `makeReceipt` at 0cd5dbf | None. Test fixture |
+
+`packages/receipts/src/chain.ts` is ported from the Scott OS workspace (`src/chain.ts`), a Fraymus project by the same owner; it is not NOMAD code.
