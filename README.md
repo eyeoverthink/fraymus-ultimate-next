@@ -4,7 +4,7 @@ A modern rebuild of [Fraymus Ultimate](https://github.com/eyeoverthink/fraymus-u
 
 The full map of the original and the 16-step plan are in the Claude Doc "Fraymus Ultimate: map and modern rebuild plan".
 
-**Status: steps 1 to 11 of 16 are built.** The live checks for steps 4, 5, 7, 8, 9, 10 and 11 still have to run on a machine with Docker or Ollama (`deploy/LIVE-CHECK.md`).
+**Status: steps 1 to 12 of 16 are built.** The live checks for steps 4, 5, 7, 8, 9, 10, 11 and 12 still have to run on a machine with Docker or Ollama (`deploy/LIVE-CHECK.md`).
 
 ## Step 1: contracts and the catalog import
 
@@ -175,6 +175,16 @@ Checked here: retain then recall end to end through the core and the runtime aga
 
 Checked here: the shell's 10 tests (`npm run test:web`): 8 against a stand-in core, and 2 against a real core in its own process, where the page makes the owner account, a held `run_shell` shows its INTENT and HELD receipts, Approve runs it, and the Scott OS workspace loads with its chain verified. Scott-OS-v1's shared ScottHost suite passes against the core's routes. fraymus-user-agent against a local box: 4 of 4 scenarios reach their goal and a 7-page visit scores 100/100, with its HTTP driver; its browser driver needs Chromium, which can't be downloaded here (`deploy/LIVE-CHECK.md`).
 
+## Step 12: media
+
+| Path | What it is |
+| --- | --- |
+| `POST /v1/audio/speech` (core), `Gateway.speech` | OpenAI-style speech through the same routes and rules as chat: providers that don't speak are skipped, a refused request isn't sent anywhere else, a local-only route stays on the local network. The audio comes back with the route, provider and model in headers; the receipt records sizes, never the text |
+| `providers/openai-compatible` | Now also speaks: voice servers with the OpenAI API, like Speaches in the media stack, as a route such as `fraymus-voice` |
+| `apps/ouroboros-media/` | The Ouroboros storyboard-to-MP4 renderer with narration that works on Linux: the box's voice route first, then espeak-ng, macOS `say`, Windows SAPI |
+
+Checked here: the original media tests pass on Linux, including `test_render_and_shot_reuse`, which failed before because narration needed PowerShell (12 pass, with real espeak-ng too); the speech route against a stand-in voice server. Not yet: images through the gateway (agents still reach ComfyUI directly), and the agents' `synthesize_audio` tool still calls the voice container directly instead of the route.
+
 ## Run it
 
 Needs Node 22.18 or newer (TypeScript runs directly, no build step).
@@ -183,6 +193,7 @@ Needs Node 22.18 or newer (TypeScript runs directly, no build step).
 npm install
 npm run check                          # typecheck + all tests (the core's and the web shell's)
 npm run build:web                      # the web shell into packages/web/dist; the core serves it on /
+npm run test:media                     # step 12's renderer (Python 3.11+, Pillow, pytest, FFmpeg)
 npm start                              # the core on http://127.0.0.1:8380 (data in ./data)
 npm run import:nomad -- /path/to/fraymus-ultimate   # re-import the catalog from a checkout
 npm run eval:retrieval                 # step 8 against the saved baselines (needs Ollama with nomic-embed-text:v1.5)

@@ -32,3 +32,22 @@ export async function chat(ctx, request) {
   const r = await call(ctx, '/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) });
   return { status: r.status, body: r.body ?? { error: { message: r.text.slice(0, 500) } } };
 }
+
+// Step 12: speech, for voice servers that speak the OpenAI API (Speaches, Kokoro-FastAPI and others).
+export async function speech(ctx, request) {
+  const headers = { 'content-type': 'application/json' };
+  const key = await ctx.secret('apiKey');
+  if (key) headers.authorization = `Bearer ${key}`;
+  const r = await ctx.fetch(`${base(ctx)}/audio/speech`, { method: 'POST', headers, body: JSON.stringify(request), signal: ctx.signal });
+  const type = r.headers.get('content-type') ?? 'application/octet-stream';
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  if (r.status >= 200 && r.status < 300 && !type.includes('json')) return { status: r.status, audio: bytes, contentType: type };
+  let error = `answered ${r.status}`;
+  try {
+    const body = JSON.parse(new TextDecoder().decode(bytes));
+    error = body?.error?.message ?? body?.detail ?? error;
+  } catch {
+    /* not JSON */
+  }
+  return { status: r.status >= 200 && r.status < 300 ? 502 : r.status, audio: null, contentType: type, error: String(error).slice(0, 300) };
+}

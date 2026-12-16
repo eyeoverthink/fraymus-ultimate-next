@@ -31,7 +31,7 @@ services:
     # On the apps network so the core can reach apps (Kiwix search and the rest) by name, and on the
     # spine stack's network so it reaches Hindsight (fraymus-memory) there, as the original's
     # wire-maestro-mcp.sh attached the admin. Agents' sandboxes never join the spine network.
-    networks: [box, apps, spine]
+    networks: [box, apps, spine, media]
 
   installer:
     build: { context: .., target: installer }
@@ -69,3 +69,6 @@ networks:
   # The spine stack's own network (the installer makes it too, and leaves it be when it exists).
   spine:
     name: fraymus-stack-spine
+  # The media stack's network, so the gateway reaches its voice server (Speaches) by name (step 12).
+  media:
+    name: fraymus-stack-media

@@ -44,11 +44,23 @@ export interface ChatResult {
   body: unknown;
 }
 
+/** Step 12: speech from a voice service (OpenAI-style /audio/speech). The audio comes back as bytes. */
+export interface SpeechResult {
+  status: number;
+  audio: Uint8Array | null;
+  contentType: string;
+  error?: string;
+}
+
 interface ProviderModule {
   healthCheck(ctx: ProviderContext): Promise<{ ok: boolean; message?: string }>;
   listModels(ctx: ProviderContext): Promise<unknown[]>;
   chat(ctx: ProviderContext, request: Record<string, unknown>): Promise<ChatResult>;
+  speech?(ctx: ProviderContext, request: Record<string, unknown>): Promise<SpeechResult>;
 }
+
+export const SPEECH_FORMATS = ['wav', 'mp3', 'flac', 'opus', 'aac', 'pcm'] as const;
+export const MAX_SPEECH_CHARS = 4096;
 
 /** Where a provider's settings live. Secrets are kept apart and never listed. */
 export interface ProviderStore {
@@ -345,6 +357,54 @@ export class Gateway {
     const names = attempts.map((a) => `${a.provider} (${a.error})`).join('; ');
     const tail = route?.localOnly ? ' This route is local-only, so nothing was sent anywhere else.' : route ? ' No other target is listed for this route.' : ' A provider/model request has no fallback.';
     throw new GatewayError(503, 'provider_unavailable', `No provider could answer: ${names}.${tail}`, attempts);
+  }
+
+  /** POST /v1/audio/speech (step 12): the same routes and rules as chat, to providers that speak. */
+  async speech(request: Record<string, unknown>): Promise<{ audio: Uint8Array; contentType: string; attempts: Attempt[]; route: string | null; provider: string; model: string }> {
+    if (typeof request.model !== 'string' || !request.model) throw new GatewayError(400, 'invalid_request', 'Name a model.');
+    if (typeof request.input !== 'string' || !request.input.trim()) throw new GatewayError(400, 'invalid_request', 'Send the text to speak as input.');
+    if (request.input.length > MAX_SPEECH_CHARS) throw new GatewayError(400, 'invalid_request', `Keep input under ${MAX_SPEECH_CHARS} characters.`);
+    const format = request.response_format ?? 'wav';
+    if (!(SPEECH_FORMATS as readonly unknown[]).includes(format)) throw new GatewayError(400, 'invalid_request', `response_format must be one of ${SPEECH_FORMATS.join(', ')}.`);
+    const { route, targets } = this.plan(request.model);
+    const attempts: Attempt[] = [];
+    for (const t of targets) {
+      const m = t.provider.manifest;
+      if (route?.localOnly && m.network === 'internet') throw new GatewayError(500, 'route_invalid', 'A local-only route reached a cloud provider.');
+      const started = Date.now();
+      if (!m.capabilities.includes('speech')) {
+        attempts.push({ provider: m.id, model: t.model, ok: false, ms: 0, error: 'does not speak' });
+        continue;
+      }
+      const forward: Record<string, unknown> = { model: t.model, input: request.input, response_format: format };
+      if (typeof request.voice === 'string') forward.voice = request.voice;
+      if (typeof request.speed === 'number') forward.speed = request.speed;
+      try {
+        const out = await this.withTimeout(this.opts.chatTimeoutMs ?? 120_000, async (signal) => {
+          const { ctx, missing } = this.context(t.provider, signal);
+          if (missing.length) throw new Unavailable(`Fill in ${missing.join(', ')} first.`);
+          const mod = await this.load(t.provider);
+          if (!mod.speech) throw new Unavailable('its plugin has no speech');
+          return mod.speech(ctx, forward);
+        });
+        const ms = Date.now() - started;
+        if (out.status >= 200 && out.status < 300 && out.audio && out.audio.length > 0) {
+          attempts.push({ provider: m.id, model: t.model, ok: true, ms });
+          return { audio: out.audio, contentType: out.contentType, attempts, route: route?.name ?? null, provider: m.id, model: t.model };
+        }
+        const reason = out.error ?? `answered ${out.status}`;
+        attempts.push({ provider: m.id, model: t.model, ok: false, ms, error: reason });
+        if (out.status >= 400 && out.status < 500 && out.status !== 408 && out.status !== 429) {
+          throw new GatewayError(out.status, 'provider_refused', `${m.name}: ${reason}`, attempts);
+        }
+      } catch (e) {
+        if (e instanceof GatewayError) throw e;
+        attempts.push({ provider: m.id, model: t.model, ok: false, ms: Date.now() - started, error: describe(e) });
+      }
+    }
+    const names = attempts.map((a) => `${a.provider} (${a.error})`).join('; ');
+    const tail = route?.localOnly ? ' This route is local-only, so nothing was sent anywhere else.' : '';
+    throw new GatewayError(503, 'provider_unavailable', `No voice could answer: ${names}.${tail}`, attempts);
   }
 
   /** GET /v1/models: the routes, which callers should use. */

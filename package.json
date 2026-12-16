@@ -18,7 +18,8 @@
     "verify:memory": "node --disable-warning=ExperimentalWarning scripts/verify-memory.mts",
     "check:flygnn": "node --disable-warning=ExperimentalWarning scripts/check-flygnn.mts",
     "build:web": "node --disable-warning=ExperimentalWarning scripts/build-web.mts",
-    "test:web": "vitest run --config packages/web/vite.config.ts"
+    "test:web": "vitest run --config packages/web/vite.config.ts",
+    "test:media": "python3 -m pytest -q -p no:cacheprovider apps/ouroboros-media/tests"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

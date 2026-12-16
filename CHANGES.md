@@ -40,6 +40,9 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 | `packages/memory/test/fake_hindsight.ts` | fraymus-ultimate `admin/tests/unit/hindsight_mcp.spec.ts` (`hindsightLike`) at 0cd5dbf | A REST stand-in instead of the MCP one |
 | `deploy/compose.yml` (spine network) | fraymus-ultimate `fraymus-spine/wire-maestro-mcp.sh` (attaching the admin to `fraymus-spine`) at 0cd5dbf | Declared in the box's compose file instead of a root script |
 
+| `apps/ouroboros-media/media.py` | fraymus-ultimate `fraymus-ouroboros/apps/media.py` at 0cd5dbf | Narration: the box's voice route, espeak-ng, macOS `say`, then Windows SAPI (was SAPI only); the voice's name in the audio cache key comes from the voice used |
+| `apps/ouroboros-media/tests/test_media.py` | fraymus-ultimate `fraymus-ouroboros/tests/test_media.py` at 0cd5dbf | Imports from this folder; `test_render_and_shot_reuse` narrates through a stand-in voice route; voice tests added |
+
 `packages/receipts/src/chain.ts` is ported from the Scott OS workspace (`src/chain.ts`), a Fraymus project by the same owner; it is not NOMAD code.
 
 `packages/core/src/host.ts` is adapted from chandra-fraymus (`server/local-http.js`, `allowedHost`), a Fraymus project by the same owner; it is not NOMAD code.

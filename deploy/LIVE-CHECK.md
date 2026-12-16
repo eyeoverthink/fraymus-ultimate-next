@@ -196,3 +196,21 @@ node src/cli.mjs visit http://127.0.0.1:8380/ --browser --max-pages 10
 Passing: 4 of 4 scenarios reach their goal, and the visit finds nothing serious (no page crash,
 console error or blocked request; the CSP refuses anything from another origin). Then sign in
 yourself and look at Approvals and Workspace.
+
+# Step 12 live check: narration through the box's voice
+
+Install the media stack from Apps (it brings Speaches). Point the OpenAI-style provider at it and
+make a voice route, signed in as the owner:
+
+```bash
+curl -s -X PUT http://127.0.0.1:8380/api/providers/openai-compatible/settings "${H[@]}" \
+  -d '{"values":{"baseUrl":"http://fraymus-speaches:8000/v1"}}'
+curl -s -X PUT http://127.0.0.1:8380/api/model-routes/fraymus-voice "${H[@]}" \
+  -d '{"localOnly":true,"targets":[{"provider":"openai-compatible","model":"speaches-ai/Kokoro-82M-v1.0-ONNX"}]}'
+curl -s -X POST http://127.0.0.1:8380/v1/audio/speech -H "authorization: Bearer $(cat ~/agent.token)" \
+  -H 'content-type: application/json' -d '{"model":"fraymus-voice","input":"Hello from the box.","voice":"af_heart"}' -o hello.wav
+FRAYMUS_VOICE_URL=http://127.0.0.1:8380 FRAYMUS_VOICE_TOKEN_FILE=~/agent.token npm run test:media
+```
+
+Passing: `hello.wav` plays, and the media tests pass with the real voice (use the model name your
+Speaches lists under `/v1/models`).

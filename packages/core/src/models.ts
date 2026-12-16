@@ -5,7 +5,7 @@
 import type { Db } from './db.ts';
 import type { AnchoredChain } from './anchor.ts';
 import { HttpError, type Route, type RouteContext } from './http.ts';
-import { Gateway, GatewayError, type ModelRoute, type ProviderStore } from '../../gateway/src/index.ts';
+import { Gateway, GatewayError, MAX_SPEECH_CHARS, SPEECH_FORMATS, type ModelRoute, type ProviderStore } from '../../gateway/src/index.ts';
 
 export class DbProviderStore implements ProviderStore {
   private readonly db: Db;
@@ -55,6 +55,52 @@ export function buildModelRoutes(db: Db, chain: AnchoredChain, gateway: Gateway)
   const target = { type: 'object', additionalProperties: false, required: ['provider', 'model'], properties: { provider: { type: 'string', maxLength: 48 }, model: { type: 'string', minLength: 1, maxLength: 200 } } };
 
   return [
+    {
+      method: 'POST', path: '/v1/audio/speech', access: 'agent', tag: 'models', maxBody: 64 * 1024,
+      summary: 'OpenAI-style speech (step 12): text to audio through a route whose providers speak, like Speaches. A local-only route never leaves the local network.',
+      body: {
+        type: 'object', required: ['model', 'input'], additionalProperties: false,
+        properties: {
+          model: { type: 'string', minLength: 1, maxLength: 300 },
+          input: { type: 'string', minLength: 1, maxLength: MAX_SPEECH_CHARS },
+          voice: { type: 'string', maxLength: 100 },
+          response_format: { enum: [...SPEECH_FORMATS] },
+          speed: { type: 'number', minimum: 0.25, maximum: 4 },
+        },
+      },
+      responses: { '200': 'The audio, with x-fraymus-route, -provider and -model headers', '400': 'Bad request', '404': 'No such model', '503': 'No listed voice could answer' },
+      async handler(ctx) {
+        const req = ctx.body as Record<string, unknown>;
+        const started = Date.now();
+        try {
+          const out = await gateway.speech(req);
+          await chain.append({
+            type: 'MODEL_RECEIPT',
+            what: `speech via ${out.route ?? 'direct'} → ${out.provider}/${out.model} ok in ${Date.now() - started} ms; ${String(req.input).length} chars → ${out.audio.length} bytes`,
+            who: owner(ctx),
+          });
+          ctx.res.writeHead(200, {
+            'content-type': out.contentType,
+            'content-length': String(out.audio.length),
+            'cache-control': 'no-store',
+            'x-content-type-options': 'nosniff',
+            'x-fraymus-route': out.route ?? '',
+            'x-fraymus-provider': out.provider,
+            'x-fraymus-model': out.model,
+          });
+          ctx.res.end(Buffer.from(out.audio));
+          return { handled: true };
+        } catch (e) {
+          if (!(e instanceof GatewayError)) throw e;
+          await chain.append({
+            type: 'MODEL_RECEIPT',
+            what: `speech for ${String(req.model).slice(0, 120)} failed (${e.type}) after ${e.attempts.map((a) => a.provider).join(', ') || 'no provider'}`,
+            who: owner(ctx),
+          });
+          return openAiError(e);
+        }
+      },
+    },
     {
       method: 'POST', path: '/v1/chat/completions', access: 'agent', tag: 'models', maxBody: 1024 * 1024,
       summary: 'OpenAI-style chat. model is a route name (GET /v1/models) or provider/model. A local-only route never leaves the local network.',
