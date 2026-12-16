@@ -9,10 +9,11 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test \"packages/*/test/*.test.ts\"",
+    "test": "node --disable-warning=ExperimentalWarning --test \"packages/*/test/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check": "npm run typecheck && npm test",
-    "import:nomad": "node packages/import-nomad/src/cli.ts"
+    "import:nomad": "node packages/import-nomad/src/cli.ts",
+    "start": "node --disable-warning=ExperimentalWarning packages/core/src/main.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

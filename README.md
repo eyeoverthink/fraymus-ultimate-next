@@ -4,7 +4,7 @@ A modern rebuild of [Fraymus Ultimate](https://github.com/eyeoverthink/fraymus-u
 
 The full map of the original and the 16-step plan are in the Claude Doc "Fraymus Ultimate: map and modern rebuild plan".
 
-**Status: steps 1 and 2 of 16 are built.**
+**Status: steps 1 to 3 of 16 are built.**
 
 ## Step 1: contracts and the catalog import
 
@@ -39,6 +39,26 @@ What the tests check: a 1,000-record chain verifies; changing any single byte of
 
 One limit to know: a chain alone can't tell that its newest records were cut off. The head hash has to be kept somewhere else too; step 3 will keep it in the core's database.
 
+## Step 3: the core server, with sign-in
+
+| Path | What it is |
+| --- | --- |
+| `packages/core/src/server.ts` | `createCore()`: one Node process, built-in `node:sqlite`, no MySQL, Redis or native modules. Listens on 127.0.0.1 and refuses any other address unless `allowRemote` is set |
+| `packages/core/src/auth.ts` | scrypt passwords, sessions (only a hash of the cookie is stored), agent tokens, sign-in lockout |
+| `packages/core/src/routes.ts` | The 16 routes, each naming the least role that may call it (public, guest, agent, owner) and the JSON Schema its body must match |
+| `packages/core/src/openapi.ts` | The OpenAPI 3.1 document, generated from the same route table |
+| `packages/core/src/anchor.ts` | The step 2 receipt chain, with its newest record kept in the database, so a log with records cut off the end stops the core from starting |
+
+How access works:
+
+- **First run:** `POST /api/setup` makes the owner. It works once, and only from this machine.
+- **Sessions:** an HttpOnly, SameSite=Strict cookie. Every change also needs the `X-CSRF-Token` from sign-in, a JSON body, and no foreign Origin.
+- **Roles:** guest (read the catalog), agent (guest plus the receipt head; uses `Authorization: Bearer fut_…` tokens the owner makes), owner (everything).
+- **Lockout:** 5 wrong passwords for one name from one address lock it for 15 minutes. A wrong name and a wrong password get the same answer.
+- **Receipts:** making the owner, sign-ins, sign-outs, lockouts, new guests and token changes are signed `ACCESS` records on the chain.
+
+Only health, setup and sign-in are public. The tests call every other route without a session, with a forged cookie and with a fake token, and expect 401 each time; they also check that the API document lists exactly the routes the server has.
+
 ## Run it
 
 Needs Node 22.18 or newer (TypeScript runs directly, no build step).
@@ -46,6 +66,7 @@ Needs Node 22.18 or newer (TypeScript runs directly, no build step).
 ```bash
 npm install
 npm run check                          # typecheck + all tests
+npm start                              # the core on http://127.0.0.1:8380 (data in ./data)
 npm run import:nomad -- /path/to/fraymus-ultimate   # re-import the catalog from a checkout
 FRAYMUS_ULTIMATE_DIR=/path/to/fraymus-ultimate npm test   # also test against a live checkout
 ```

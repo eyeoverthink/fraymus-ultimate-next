@@ -5,18 +5,63 @@
   "description": "One signed record on the proof chain. Same shape as the Scott OS TimelineRecord and Agent Factory's ledger: SHA-256 of the canonical JSON body, linked by prevHash, Ed25519 signature over the hash.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["seq", "type", "what", "who", "at", "prevHash", "hash", "signature", "keyId"],
+  "required": [
+    "seq",
+    "type",
+    "what",
+    "who",
+    "at",
+    "prevHash",
+    "hash",
+    "signature",
+    "keyId"
+  ],
   "properties": {
-    "seq": { "type": "integer", "minimum": 0 },
-    "type": {
-      "enum": ["AGENT_TURN", "TOOL_CALL", "TOOL_RESULT", "MODEL_RECEIPT", "HELD", "CHECKPOINT", "INTENT", "APPROVAL", "INSTALL", "UNINSTALL", "UPDATE"]
+    "seq": {
+      "type": "integer",
+      "minimum": 0
     },
-    "what": { "type": "string" },
-    "who": { "type": "string" },
-    "at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$" },
-    "prevHash": { "type": "string", "pattern": "^0x[a-f0-9]{64}$" },
-    "hash": { "type": "string", "pattern": "^0x[a-f0-9]{64}$" },
-    "signature": { "type": "string", "pattern": "^[A-Za-z0-9+/]+={0,2}$" },
-    "keyId": { "type": "string", "minLength": 1 }
+    "type": {
+      "enum": [
+        "AGENT_TURN",
+        "TOOL_CALL",
+        "TOOL_RESULT",
+        "MODEL_RECEIPT",
+        "HELD",
+        "CHECKPOINT",
+        "INTENT",
+        "APPROVAL",
+        "INSTALL",
+        "UNINSTALL",
+        "UPDATE",
+        "ACCESS"
+      ]
+    },
+    "what": {
+      "type": "string"
+    },
+    "who": {
+      "type": "string"
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "prevHash": {
+      "type": "string",
+      "pattern": "^0x[a-f0-9]{64}$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^0x[a-f0-9]{64}$"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    },
+    "keyId": {
+      "type": "string",
+      "minLength": 1
+    }
   }
 }

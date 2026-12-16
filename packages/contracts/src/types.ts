@@ -136,7 +136,9 @@ export type ReceiptType =
   | 'APPROVAL'
   | 'INSTALL'
   | 'UNINSTALL'
-  | 'UPDATE';
+  | 'UPDATE'
+  /** Sign-in, sign-out, users and access tokens. */
+  | 'ACCESS';
 
 /** fraymus-receipt/1: one signed record on the proof chain (Scott OS TimelineRecord shape). */
 export interface Receipt {
