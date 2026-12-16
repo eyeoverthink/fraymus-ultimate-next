@@ -13,3 +13,5 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 | `packages/receipts/test/fixtures/fraymus-ultimate-run-shell-receipts.jsonl` | Written by fraymus-ultimate's `makeReceipt` at 0cd5dbf | None. Test fixture |
 
 `packages/receipts/src/chain.ts` is ported from the Scott OS workspace (`src/chain.ts`), a Fraymus project by the same owner; it is not NOMAD code.
+| `packages/installer/src/guard.ts` | fraymus-ultimate `admin/app/services/custom_app_guard.ts` at 0cd5dbf | Storage root passed in instead of read from the environment; `evaluateManifest` added; messages say "the box" instead of "project-nomad" |
+| `packages/installer/test/installer.test.ts` (the first 15 tests) | fraymus-ultimate `admin/tests/unit/custom_app_guard.spec.ts` at 0cd5dbf | Same cases, calling the ported functions with the storage root |

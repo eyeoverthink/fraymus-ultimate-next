@@ -26,6 +26,8 @@ async function loadOrCreateKey(file: string): Promise<Signer> {
 export async function openAnchoredChain(dataDir: string, db: Db): Promise<AnchoredChain> {
   mkdirSync(join(dataDir, 'keys'), { recursive: true, mode: 0o700 });
   const signer = await loadOrCreateKey(join(dataDir, 'keys', 'receipts.key.json'));
+  // The public half on its own, for the installer and anyone checking receipts: never the private key.
+  writeFileSync(join(dataDir, 'keys', 'receipts.pub'), signer.publicKey + '\n', { mode: 0o644 });
   const file = join(dataDir, 'receipts', 'chain.jsonl');
   const log = await openLog(file, signer); // refuses a log that does not verify
 

@@ -1,0 +1,63 @@
+# Fraymus Ultimate Next: the box itself.
+#   docker compose -f deploy/compose.yml up -d --build
+#
+# Only the installer can reach Docker. It has no network at all: the core hands it signed plans
+# over a Unix socket on a shared volume, and it talks to the Docker daemon over the host's socket.
+# The core has no Docker socket, and listens on this machine only.
+
+name: fraymus-next
+
+services:
+  core:
+    build: { context: .., target: core }
+    image: fraymus-next-core:dev
+    container_name: fraymus_core
+    restart: unless-stopped
+    environment:
+      FRAYMUS_HOST: 0.0.0.0          # inside the container; published on 127.0.0.1 only, below
+      FRAYMUS_ALLOW_REMOTE: "1"
+      FRAYMUS_INSTALLER_SOCKET: /run/fraymus/installer.sock
+    ports:
+      - "127.0.0.1:8380:8380"
+    volumes:
+      - ${FRAYMUS_HOME:-/opt/fraymus}/core:/data
+      - installer-socket:/run/fraymus
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [box, apps]   # on the apps network so the core can reach apps (Kiwix search and the rest) by name
+
+  installer:
+    build: { context: .., target: installer }
+    image: fraymus-next-installer:dev
+    container_name: fraymus_installer
+    restart: unless-stopped
+    environment:
+      FRAYMUS_TRUSTED_KEY_FILE: /trust/receipts.pub
+      FRAYMUS_INSTALLER_SOCKET: /run/fraymus/installer.sock
+      FRAYMUS_INSTALLER_STATE: /state
+      FRAYMUS_RESERVED_PORTS: "8380"
+      FRAYMUS_INSTALLER_SOCKET_OWNER: "1000:1000"   # the core runs as node (1000) and must reach the socket
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - installer-socket:/run/fraymus
+      - ${FRAYMUS_HOME:-/opt/fraymus}/installer:/state
+      # The core's public key only. The private key never leaves the core's data folder.
+      - ${FRAYMUS_HOME:-/opt/fraymus}/core/keys/receipts.pub:/trust/receipts.pub:ro
+    network_mode: none
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [CHOWN]   # only to hand the plan socket to the core's user
+    security_opt: ["no-new-privileges:true"]
+    depends_on: [core]
+
+volumes:
+  installer-socket: {}
+
+networks:
+  box: {}
+  # Every app joins this network; apps reach each other by container name.
+  apps:
+    name: fraymus_apps

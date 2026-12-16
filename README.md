@@ -4,7 +4,7 @@ A modern rebuild of [Fraymus Ultimate](https://github.com/eyeoverthink/fraymus-u
 
 The full map of the original and the 16-step plan are in the Claude Doc "Fraymus Ultimate: map and modern rebuild plan".
 
-**Status: steps 1 to 3 of 16 are built.**
+**Status: steps 1 to 4 of 16 are built.** Step 4's live install check still has to run on a machine with Docker (`deploy/LIVE-CHECK.md`).
 
 ## Step 1: contracts and the catalog import
 
@@ -58,6 +58,21 @@ How access works:
 - **Receipts:** making the owner, sign-ins, sign-outs, lockouts, new guests and token changes are signed `ACCESS` records on the chain.
 
 Only health, setup and sign-in are public. The tests call every other route without a session, with a forged cookie and with a fake token, and expect 401 each time; they also check that the API document lists exactly the routes the server has.
+
+## Step 4: the installer service
+
+| Path | What it is |
+| --- | --- |
+| `packages/installer/src/guard.ts` | The safety check for app installs, ported from Fraymus Ultimate's `custom_app_guard.ts` (same bind-mount and image rules), plus whole-manifest checks: Docker settings it can't pass on, the box's own ports, volume options |
+| `packages/installer/src/plan.ts` | Signed install plans (`fraymus-install-plan/1`): the core signs with its receipt key; the installer checks the key, the signature, a 5-minute window and that the plan was never used before |
+| `packages/installer/src/compose.ts` | One manifest to one Compose project, with `$` escaped so a value can't pull in a variable |
+| `packages/installer/src/service.ts` | Carries out plans one at a time: install, start, stop, uninstall (uninstall keeps the app's data) |
+| `packages/installer/src/http.ts` | Its only door: `POST /v1/plans` over a Unix socket, mode 600 |
+| `deploy/compose.yml`, `Dockerfile` | The box: the core (no Docker socket, published on 127.0.0.1 only) and the installer (the only container with the socket, no network at all) |
+
+A plan is refused if it is unsigned, signed by another key, changed after signing, expired, dated in the future, valid for too long, or already used. A correctly signed plan is still refused if the app asks for the Docker socket, a system folder or the box's own files. Warnings (a moving tag, an unknown registry, a path outside storage) need the owner's `force`; a block never yields to it. Docker runs through an argument list, never a shell.
+
+The core writes `keys/receipts.pub` next to its key, and the installer is given only that file.
 
 ## Run it
 

@@ -1,0 +1,11 @@
+export { evaluateBindMounts, evaluateImageReference, evaluateManifest, normalizeStorageRoot } from './guard.ts';
+export type { GuardEvaluation, ManifestGuardOptions } from './guard.ts';
+export { manifestToCompose, projectName } from './compose.ts';
+export type { ComposeOptions } from './compose.ts';
+export { signPlan, verifyPlan, ReplayGuard, MAX_PLAN_LIFETIME_MS, CLOCK_SKEW_MS } from './plan.ts';
+export type { PlanRequest, PlanCheck } from './plan.ts';
+export { DockerCli, composeArgs } from './runner.ts';
+export type { ComposeRunner, RunResult } from './runner.ts';
+export { Installer } from './service.ts';
+export type { InstallerOptions, PlanOutcome } from './service.ts';
+export { createInstallerServer, listenOnSocket, sendPlan } from './http.ts';

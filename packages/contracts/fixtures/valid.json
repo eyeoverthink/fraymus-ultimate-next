@@ -14,22 +14,58 @@
     "role": "app",
     "dependsOn": null,
     "restart": "unless-stopped",
-    "ports": [{ "container": 8080, "protocol": "tcp", "host": 8510 }],
-    "volumes": [{ "source": "${storage}/agent-factory", "target": "/data", "mode": null }],
+    "ports": [
+      {
+        "container": 8080,
+        "protocol": "tcp",
+        "host": 8510
+      }
+    ],
+    "volumes": [
+      {
+        "source": "${storage}/agent-factory",
+        "target": "/data",
+        "mode": null
+      }
+    ],
     "env": [],
-    "ui": { "port": 8510, "https": false },
-    "requirements": { "minMemoryMB": 256, "minDiskMB": 512 },
-    "dockerExtra": { "hostConfig": {}, "container": {} }
+    "ui": {
+      "port": 8510,
+      "https": false
+    },
+    "requirements": {
+      "minMemoryMB": 256,
+      "minDiskMB": 512
+    },
+    "dockerExtra": {
+      "hostConfig": {},
+      "container": {}
+    }
   },
   "tool": {
     "schema": "fraymus-tool/1",
     "name": "run_shell",
     "description": "Run a shell command in a throwaway locked-down container and return its output.",
-    "source": { "kind": "builtin" },
-    "input": { "type": "object", "required": ["command"], "properties": { "command": { "type": "string" } } },
+    "source": {
+      "kind": "builtin"
+    },
+    "input": {
+      "type": "object",
+      "required": [
+        "command"
+      ],
+      "properties": {
+        "command": {
+          "type": "string"
+        }
+      }
+    },
     "risk": "high",
     "readOnly": false,
-    "sandbox": { "network": "none", "timeoutSeconds": 30 }
+    "sandbox": {
+      "network": "none",
+      "timeoutSeconds": 30
+    }
   },
   "skill": {
     "schema": "fraymus-skill/1",
@@ -38,8 +74,13 @@
     "title": "Tool chaining",
     "entry": "SKILL.md",
     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "tools": ["generate_image", "render_video"],
-    "exam": { "status": "untested" }
+    "tools": [
+      "generate_image",
+      "render_video"
+    ],
+    "exam": {
+      "status": "untested"
+    }
   },
   "provider": {
     "schema": "fraymus-provider/1",
@@ -47,9 +88,21 @@
     "name": "Ollama on this machine",
     "version": "1.0.0",
     "kind": "local",
-    "capabilities": ["text", "embed", "vision"],
+    "capabilities": [
+      "text",
+      "embed",
+      "vision"
+    ],
     "entry": "index.mjs",
-    "settings": [{ "key": "baseUrl", "label": "Ollama address", "type": "url", "required": true, "default": "http://127.0.0.1:11434" }],
+    "settings": [
+      {
+        "key": "baseUrl",
+        "label": "Ollama address",
+        "type": "url",
+        "required": true,
+        "default": "http://127.0.0.1:11434"
+      }
+    ],
     "network": "loopback"
   },
   "content": {
@@ -86,5 +139,17 @@
     "status": "approved",
     "decidedBy": "owner",
     "decidedAt": "2026-12-15T23:51:00Z"
+  },
+  "plan": {
+    "schema": "fraymus-install-plan/1",
+    "id": "6f1c2a9e-1d2b-4c3d-8e4f-5a6b7c8d9e0f",
+    "action": "stop",
+    "appId": "nomad_kiwix_server",
+    "app": null,
+    "storageRoot": "/opt/fraymus/storage",
+    "network": "fraymus_apps",
+    "force": false,
+    "issuedAt": "2026-12-16T02:30:00Z",
+    "expiresAt": "2026-12-16T02:35:00Z"
   }
 }

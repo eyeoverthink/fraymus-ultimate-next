@@ -39,6 +39,10 @@ const refused: [ContractName, string, (v: any) => void][] = [
   ['receipt', 'an unknown record type', (v) => { v.type = 'DELETE_EVERYTHING'; }],
   ['approval', 'approved with no decider', (v) => { delete v.decidedBy; }],
   ['approval', 'a time that is not ISO 8601', (v) => { v.expiresAt = 'tomorrow'; }],
+  ['plan', 'an unknown action', (v) => { v.action = 'exec'; }],
+  ['plan', 'a stop that carries a manifest', (v) => { v.app = {}; }],
+  ['plan', 'an install with no manifest', (v) => { v.action = 'install'; }],
+  ['plan', 'a relative storage root', (v) => { v.storageRoot = 'storage'; }],
 ];
 
 for (const [name, what, change] of refused) {

@@ -169,3 +169,24 @@ export interface Approval {
   decidedAt?: string;
   receiptHash?: string;
 }
+
+/** fraymus-install-plan/1: one thing the installer is asked to do to one app, signed by the core. */
+export interface InstallPlan {
+  schema: 'fraymus-install-plan/1';
+  id: string;
+  action: 'install' | 'start' | 'stop' | 'uninstall';
+  appId: string;
+  app: AppManifest | null;
+  storageRoot: string;
+  network: string;
+  force: boolean;
+  issuedAt: string;
+  expiresAt: string;
+}
+
+/** A plan with the core's signature over its canonical JSON. */
+export interface SignedPlan {
+  plan: InstallPlan;
+  keyId: string;
+  signature: string;
+}
