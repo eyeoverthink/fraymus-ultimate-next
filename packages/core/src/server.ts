@@ -19,6 +19,7 @@ import { AppOps, type InstallerLink } from './apps.ts';
 import { applyVerified } from './verified.ts';
 import { Gateway, type IpClass } from '../../gateway/src/index.ts';
 import { DbProviderStore, buildModelRoutes, loadRoutes } from './models.ts';
+import { buildKnowledgeRoutes, createKnowledge, type KnowledgeOptions, type KnowledgeState } from './knowledge.ts';
 import { openApiDocument } from './openapi.ts';
 import { hostAllowed, normaliseHostEntry } from './host.ts';
 
@@ -46,6 +47,8 @@ export interface CoreOptions {
   providerDirs?: string[];
   /** For tests: how the gateway classes addresses. */
   gatewayClassify?: (ip: string) => IpClass;
+  /** Where embeddings, the library and the maps come from (step 8). */
+  knowledge?: KnowledgeOptions;
   host?: string;
   port?: number;
   /** Needed to listen on anything but loopback. */
@@ -68,6 +71,7 @@ export interface CoreState {
   full: Catalog;
   apps: AppOps;
   gateway: Gateway;
+  knowledge: KnowledgeState;
   openapi: ReturnType<typeof openApiDocument>;
   opts: Required<Pick<CoreOptions, 'sessionTtlMs'>> & { version: string };
 }
@@ -164,10 +168,12 @@ export async function createCore(options: CoreOptions): Promise<Core> {
       routes: () => loadRoutes(db),
       classify: options.gatewayClassify,
     }),
+    knowledge: null as unknown as KnowledgeState,
     openapi: null as unknown as CoreState['openapi'],
     opts: { sessionTtlMs: options.sessionTtlMs ?? 12 * 60 * 60_000, version: VERSION },
   };
-  const table = [...buildRoutes(state), ...buildModelRoutes(db, chain, state.gateway)];
+  state.knowledge = createKnowledge({ dataDir, apps: state.apps, gateway: state.gateway, chain, classify: options.gatewayClassify, options: options.knowledge });
+  const table = [...buildRoutes(state), ...buildModelRoutes(db, chain, state.gateway), ...buildKnowledgeRoutes(state.knowledge, chain)];
   state.openapi = openApiDocument(table, VERSION);
   const routes = table.map(compile);
   const ajv = new Ajv2020({ allErrors: true, strict: true });
@@ -247,6 +253,7 @@ export async function createCore(options: CoreOptions): Promise<Core> {
     close() {
       return new Promise((ok) => {
         server.close(() => {
+          state.knowledge.close();
           db.close();
           ok();
         });

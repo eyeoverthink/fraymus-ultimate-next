@@ -102,3 +102,31 @@ curl -s http://127.0.0.1:8380/v1/chat/completions -H "authorization: Bearer $TOK
 
 # Stop Ollama and ask again: a 503 that says the route is local-only and nothing was sent anywhere else.
 ```
+
+# Step 8 live check: retrieval against the saved baselines
+
+Needs Node 22.18+ and Ollama with the embedding model (`ollama pull nomic-embed-text:v1.5`). No
+Docker and no Qdrant: the eval keeps its chunks in memory.
+
+```bash
+npm install
+npm run eval:retrieval                                   # Ollama on 127.0.0.1:11434
+npm run eval:retrieval -- --ollama http://<address>:11434 --report step8-retrieval.json
+```
+
+Passing: it reports corpus fingerprint `b4ebe5dce8699f5d` (a saved baseline matches), ingests 34
+documents as 306 chunks, prints each metric beside the baseline, and ends with "Every metric is
+within 0.01 of the baseline or better" (exit 0). It exits 1 and marks the metric WORSE when one
+moves more than 0.01 the wrong way.
+
+Then the knowledge routes in the running core:
+
+```bash
+curl -s -X POST http://127.0.0.1:8380/api/knowledge/documents -b cookies \
+  -H 'content-type: application/json' -H "x-csrf-token: $CSRF" \
+  -d '{"source":"notes/water.md","text":"Boil water for one minute; at high altitude, three minutes."}'
+curl -s -X POST http://127.0.0.1:8380/api/knowledge/search -H "authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' -d '{"query":"how long do I boil water at altitude?"}'
+```
+
+Passing: the search returns the water note with a score above 0.62 and its citation.

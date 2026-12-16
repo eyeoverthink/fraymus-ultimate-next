@@ -20,6 +20,17 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 | `catalog/stacks/*.json` | fraymus-ultimate `fraymus-spine/`, `fraymus-supply/`, `fraymus-media/`, `fraymus-train/` (`docker-compose.yml`, `prep.sh`) at 0cd5dbf | Same images, ports, volumes and env as manifests; secrets made by the core; container names used as host names; data under the storage root; media-worker and the supply Docker-socket overlay left out |
 | `catalog/stacks/spine.json` (config contents) | fraymus-ultimate `fraymus-spine/litellm_config.yaml`, `init-pgvector.sql`, `init-hindsight.sh` at 0cd5dbf | None; carried as file contents |
 
+| `packages/knowledge/src/{library_text,places,pmtiles,rag_prompt,context_window,context_budget,token_estimate,relevance_judge,structured_output,terrain_tiles}.ts`, `src/eval/{corpus_source,generation_metrics,golden_set,report,retrieval_metrics}.ts` | fraymus-ultimate `admin/app/utils/` (same names) at 0cd5dbf | Import paths only (`.ts`, local types) |
+| `packages/knowledge/src/maps.ts`, `src/relevance.ts` | fraymus-ultimate `admin/app/middleware/maps_cors_middleware.ts`, `admin/inertia/lib/global_map_banner.ts`, `admin/app/utils/misc.ts` (`parseMinRelevance`, `applyRelevanceFloor`) at 0cd5dbf | The helpers only, without the AdonisJS middleware; `mapCorsHeaders` added |
+| `packages/knowledge/src/retrieval.ts` | fraymus-ultimate `admin/app/services/rag_service.ts` (`embedAndStoreText`, `searchSimilarDocuments`, `rerankResults`, `applySourceDiversity`, query expansion) at 0cd5dbf | Same numbers and order; the embedder and vector store are interfaces; @chonkiejs/core's character chunker rewritten in place, checked chunk for chunk against the library |
+| `packages/knowledge/src/pipeline.ts` | fraymus-ultimate `admin/app/services/rag_pipeline_service.ts`, `relevance_judge_service.ts` at 0cd5dbf | Same steps; outside calls are dependencies; the slow-search back-off belongs to the instance instead of the class |
+| `packages/knowledge/src/library.ts`, `src/place-lookup.ts` | fraymus-ultimate `admin/app/services/library_search_service.ts`, `place_lookup_service.ts` at 0cd5dbf | The library's address and fetch are given to it; caches belong to the instance; a `..` path from the library's suggestions is refused |
+| `packages/knowledge/src/prompts.ts` | fraymus-ultimate `admin/constants/ollama.ts` (`SYSTEM_PROMPTS.default`, `rag_context`, `relevance_check`, `query_rewrite`, RAG limits) at 0cd5dbf | None |
+| `packages/knowledge/src/eval/run.ts` | fraymus-ultimate `admin/app/services/eval_retrieval_service.ts`, `eval_corpus_service.ts`, `eval_report_service.ts` (`fromRetrieval`) at 0cd5dbf | Same run and report; reads the fixtures from this package |
+| `packages/knowledge/test/*.test.ts` (all but `pipeline`, `retrieval`, `library`, `eval_baseline`) | fraymus-ultimate `admin/tests/unit/*.spec.ts` (same names) at 0cd5dbf | Import paths only |
+| `packages/knowledge/test/pipeline.test.ts` | fraymus-ultimate `admin/tests/unit/rag_retrieval_toggle.spec.ts`, `library_fallback.spec.ts` at 0cd5dbf | Japa to node:test, same cases; two added |
+| `packages/knowledge/eval/` (corpus, goldens, baselines, `README-original.md`) | fraymus-ultimate `admin/tests/eval/` at 0cd5dbf | None. The corpus files carry their own sources and licences in their headers (Project Gutenberg texts: public domain; Python tutorial: PSF License v2; MDN: CC-BY-SA 2.5) |
+
 `packages/receipts/src/chain.ts` is ported from the Scott OS workspace (`src/chain.ts`), a Fraymus project by the same owner; it is not NOMAD code.
 
 `packages/core/src/host.ts` is adapted from chandra-fraymus (`server/local-http.js`, `allowedHost`), a Fraymus project by the same owner; it is not NOMAD code.
@@ -27,3 +38,5 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 `packages/core/src/verified.ts` reads the report format written by agent-exam-platform's `src/fraymus/signing.py` and `gate.py` (a Fraymus project by the same owner, not NOMAD code); `scripts/gate-sign-app.py` and `scripts/make-gate-fixture.py` call that gate.
 
 `packages/gateway/src/gateway.ts` and `net.ts` port the provider plugin layer and address classes of ai-creation-studio (`server/plugins.mjs`, `server/hosts.mjs`), a Fraymus project by the same owner, not NOMAD code.
+
+`packages/knowledge/src/stopwords.ts` holds the English word list of the stopword package (v3.1.5, MIT licence, Copyright (c) 2015 - 2022 Fergus McDowall), which the original used through `removeStopwords`.

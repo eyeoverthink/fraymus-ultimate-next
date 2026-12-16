@@ -36,7 +36,8 @@
         "UPDATE",
         "START",
         "STOP",
-        "ACCESS"
+        "ACCESS",
+        "KNOWLEDGE"
       ]
     },
     "what": {

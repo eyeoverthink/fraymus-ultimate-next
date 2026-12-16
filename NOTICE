@@ -12,3 +12,9 @@ owner. This product is not made, endorsed or supported by Crosstalk Solutions.
 
 Files and data carried over or derived from those projects are listed in
 CHANGES.md together with what was changed.
+
+packages/knowledge/src/stopwords.ts contains the English stopword list from the
+stopword package, Copyright (c) 2015 - 2022 Fergus McDowall, under the MIT
+licence. The eval corpus in packages/knowledge/eval/corpus includes excerpts
+from Project Gutenberg texts (public domain), the Python tutorial (PSF License
+v2) and MDN Web Docs (CC-BY-SA 2.5); each file names its source and licence.

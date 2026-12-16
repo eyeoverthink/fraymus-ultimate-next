@@ -4,7 +4,7 @@ A modern rebuild of [Fraymus Ultimate](https://github.com/eyeoverthink/fraymus-u
 
 The full map of the original and the 16-step plan are in the Claude Doc "Fraymus Ultimate: map and modern rebuild plan".
 
-**Status: steps 1 to 7 of 16 are built.** The live checks for steps 4 and 5 still have to run on a machine with Docker (`deploy/LIVE-CHECK.md`).
+**Status: steps 1 to 8 of 16 are built.** The live checks for steps 4, 5, 7 and 8 still have to run on a machine with Docker or Ollama (`deploy/LIVE-CHECK.md`).
 
 ## Step 1: contracts and the catalog import
 
@@ -117,6 +117,21 @@ How routing works: a caller names a route (`fraymus-local` is made on first star
 
 Not yet: streaming answers (`stream: true` is refused for now), embeddings, image and speech (step 12), and encrypting provider keys at rest (they sit in the core's database, in its mode-700 data folder, like app secrets).
 
+## Step 8: the knowledge module
+
+| Path | What it is |
+| --- | --- |
+| `packages/knowledge/src/retrieval.ts` | Chunking, embedding and search, ported from the original's `RagService` with the same numbers: 3,000-character chunks with 300 overlap, `nomic-embed-text:v1.5` with its prefixes, a candidate net at cosine 0.3, keyword, direct-term and heading boosts, the 0.62 relevance floor, then the 0.85 same-document penalty |
+| `packages/knowledge/src/stores.ts` | Where chunks live: `knowledge.db` in the data folder (built-in SQLite, exact cosine, no Qdrant needed), or a Qdrant you already run; and the Ollama embedder |
+| `packages/knowledge/src/pipeline.ts` | The RAG pipeline: system prompts, the one-line query rewrite, search with an optional time limit, the optional relevance check, place answers, the library fallback, and the prompt fitted to the model's window |
+| `packages/knowledge/src/library.ts`, `place-lookup.ts` | The offline library (Kiwix full-text search) and place questions from the offline maps (PMTiles), ported |
+| `packages/knowledge/src/eval/` | `eval:retrieval`: the frozen corpus, the 99 golden questions and the original's saved baselines |
+| `packages/core/src/knowledge.ts` | Routes: documents for the owner (`/api/knowledge…`), and search, prompt building (`/api/knowledge/context`), the library and places for agents. Adding, removing or switching off a document leaves a `KNOWLEDGE` receipt with no text in it |
+
+What is checked here: the chunker and the stopword list give the same output as the original's libraries, chunk for chunk; the corpus and settings give the same fingerprint as the newest saved baseline (`b4ebe5dce8699f5d`); fed each baseline question's retrieved documents, the ported metrics give back every baseline number. What needs your machine: the real embeddings. `npm run eval:retrieval` (with `nomic-embed-text:v1.5` pulled into Ollama) runs the 99 questions and fails if any metric is more than 0.01 worse than the baseline.
+
+Embeddings, the library and the maps are reached on this machine or your network only (`FRAYMUS_OLLAMA_URL`, `FRAYMUS_LIBRARY_URL`, `FRAYMUS_MAPS_DIR`, `FRAYMUS_QDRANT_URL`; by default the installed Ollama and Kiwix apps). Not yet: reading PDFs, Word files, EPUBs and ZIM files into the knowledge base (the original's file ingest), and chat answering from `/api/knowledge/context` on its own; the agent runtime in step 9 uses it.
+
 ## Run it
 
 Needs Node 22.18 or newer (TypeScript runs directly, no build step).
@@ -126,6 +141,7 @@ npm install
 npm run check                          # typecheck + all tests
 npm start                              # the core on http://127.0.0.1:8380 (data in ./data)
 npm run import:nomad -- /path/to/fraymus-ultimate   # re-import the catalog from a checkout
+npm run eval:retrieval                 # step 8 against the saved baselines (needs Ollama with nomic-embed-text:v1.5)
 FRAYMUS_ULTIMATE_DIR=/path/to/fraymus-ultimate npm test   # also test against a live checkout
 ```
 

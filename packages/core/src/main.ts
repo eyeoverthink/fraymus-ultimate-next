@@ -8,6 +8,9 @@
 // FRAYMUS_APP_NETWORK (default fraymus_apps), FRAYMUS_RESERVED_PORTS (default 8380).
 // FRAYMUS_GATE_PUBLIC_KEY (or FRAYMUS_GATE_PUBLIC_KEY_FILE): the agent-exam-platform gate keys
 // (base64, comma-separated) whose PASS lets an app from your own repos install.
+// FRAYMUS_OLLAMA_URL, FRAYMUS_QDRANT_URL, FRAYMUS_LIBRARY_URL, FRAYMUS_MAPS_DIR: where the knowledge
+// module embeds, stores, finds library pages and reads maps (defaults: the installed apps, knowledge.db
+// and maps/ in the data folder).
 import { readFileSync } from 'node:fs';
 import { createCore } from './server.ts';
 import { sendPlan } from '../../installer/src/http.ts';
@@ -23,6 +26,12 @@ const core = await createCore({
   allowedHosts: (process.env.FRAYMUS_ALLOWED_HOSTS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   reservedPorts: (process.env.FRAYMUS_RESERVED_PORTS ?? '8380').split(',').map(Number),
   gateKeys,
+  knowledge: {
+    ollamaUrl: process.env.FRAYMUS_OLLAMA_URL || undefined,
+    qdrantUrl: process.env.FRAYMUS_QDRANT_URL || undefined,
+    libraryUrl: process.env.FRAYMUS_LIBRARY_URL || undefined,
+    mapsDir: process.env.FRAYMUS_MAPS_DIR || undefined,
+  },
   installer: socket
     ? {
         storageRoot: process.env.FRAYMUS_STORAGE_ROOT ?? '/opt/fraymus/storage',

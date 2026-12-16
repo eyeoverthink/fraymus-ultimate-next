@@ -180,7 +180,9 @@ export type ReceiptType =
   | 'START'
   | 'STOP'
   /** Sign-in, sign-out, users and access tokens. */
-  | 'ACCESS';
+  | 'ACCESS'
+  /** A document added to, removed from or switched on or off in the knowledge base. */
+  | 'KNOWLEDGE';
 
 /** fraymus-receipt/1: one signed record on the proof chain (Scott OS TimelineRecord shape). */
 export interface Receipt {

@@ -13,7 +13,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check": "npm run typecheck && npm test",
     "import:nomad": "node packages/import-nomad/src/cli.ts",
-    "start": "node --disable-warning=ExperimentalWarning packages/core/src/main.ts"
+    "start": "node --disable-warning=ExperimentalWarning packages/core/src/main.ts",
+    "eval:retrieval": "node --disable-warning=ExperimentalWarning scripts/eval-retrieval.mts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
