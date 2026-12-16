@@ -4,7 +4,7 @@ A modern rebuild of [Fraymus Ultimate](https://github.com/eyeoverthink/fraymus-u
 
 The full map of the original and the 16-step plan are in the Claude Doc "Fraymus Ultimate: map and modern rebuild plan".
 
-**Status: steps 1 to 8 of 16 are built.** The live checks for steps 4, 5, 7 and 8 still have to run on a machine with Docker or Ollama (`deploy/LIVE-CHECK.md`).
+**Status: steps 1 to 9 of 16 are built.** The live checks for steps 4, 5, 7, 8 and 9 still have to run on a machine with Docker or Ollama (`deploy/LIVE-CHECK.md`).
 
 ## Step 1: contracts and the catalog import
 
@@ -131,6 +131,19 @@ Not yet: streaming answers (`stream: true` is refused for now), embeddings, imag
 What is checked here: the chunker and the stopword list give the same output as the original's libraries, chunk for chunk; the corpus and settings give the same fingerprint as the newest saved baseline (`b4ebe5dce8699f5d`); fed each baseline question's retrieved documents, the ported metrics give back every baseline number. What needs your machine: the real embeddings. `npm run eval:retrieval` (with `nomic-embed-text:v1.5` pulled into Ollama) runs the 99 questions and fails if any metric is more than 0.01 worse than the baseline.
 
 Embeddings, the library and the maps are reached on this machine or your network only (`FRAYMUS_OLLAMA_URL`, `FRAYMUS_LIBRARY_URL`, `FRAYMUS_MAPS_DIR`, `FRAYMUS_QDRANT_URL`; by default the installed Ollama and Kiwix apps). Not yet: reading PDFs, Word files, EPUBs and ZIM files into the knowledge base (the original's file ingest), and chat answering from `/api/knowledge/context` on its own; the agent runtime in step 9 uses it.
+
+## Step 9: one agent runtime
+
+| Path | What it is |
+| --- | --- |
+| `packages/agents/src/runtime.ts` | The one runtime. Ouroboros's coordinator (projects with budgets, idempotent jobs, approvals bound to the owner and one step, policy checked when an action runs, no replay of an interrupted action, jobs pinned to their model) rewritten on node:sqlite, with Duet's profiles (duet, grok, dot, claude) and risk levels as the policy and the box's one signed receipt chain |
+| `packages/agents/src/tools/`, `src/duet/` | The admin's agent tools, MCP client (HTTP servers, allow-lists, read-only lists), run_shell and Python sandboxes, the agent loop and Duet, ported with their specs |
+| `packages/agents/src/skills.ts` | Skills from the agent-exam-platform registry: offered only when registered, gate-passed and unchanged since (the SKILL.md's SHA-256 still matches) |
+| `packages/core/src/agents.ts` | Routes for the owner: projects, jobs, Approve or Deny, cancel, the tool table and skills. Agent tokens can't reach them, so an agent can't approve its own action |
+
+Modes: `plan` only reads; `ask` asks before every action; `supervised` asks before high-risk actions; `full` runs them too, except the shell, hardware that moves and MCP tools not marked read-only, which always ask. An unclassified tool never runs. Every queueing, decision, action and result is a receipt, with the arguments and results only as digests.
+
+Not yet: the shell and Python sandboxes in the running box (they need Docker, which only the installer holds), Duet's watchers and its chat thread, and ECS blueprints as compositions.
 
 ## Run it
 

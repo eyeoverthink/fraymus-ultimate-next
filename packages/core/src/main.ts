@@ -11,6 +11,8 @@
 // FRAYMUS_OLLAMA_URL, FRAYMUS_QDRANT_URL, FRAYMUS_LIBRARY_URL, FRAYMUS_MAPS_DIR: where the knowledge
 // module embeds, stores, finds library pages and reads maps (defaults: the installed apps, knowledge.db
 // and maps/ in the data folder).
+// FRAYMUS_SEARXNG_URL, FRAYMUS_BROWSE_URL, FRAYMUS_MCP_CONFIG, FRAYMUS_SKILLS_DIR, FRAYMUS_SKILL_REGISTRY: the
+// agent runtime's web search, page reader, MCP servers (with allow-lists) and gate-passed skills.
 import { readFileSync } from 'node:fs';
 import { createCore } from './server.ts';
 import { sendPlan } from '../../installer/src/http.ts';
@@ -31,6 +33,13 @@ const core = await createCore({
     qdrantUrl: process.env.FRAYMUS_QDRANT_URL || undefined,
     libraryUrl: process.env.FRAYMUS_LIBRARY_URL || undefined,
     mapsDir: process.env.FRAYMUS_MAPS_DIR || undefined,
+  },
+  agents: {
+    searxngUrl: process.env.FRAYMUS_SEARXNG_URL || undefined,
+    browseUrl: process.env.FRAYMUS_BROWSE_URL || undefined,
+    mcpConfigFile: process.env.FRAYMUS_MCP_CONFIG || undefined,
+    skillsDir: process.env.FRAYMUS_SKILLS_DIR || undefined,
+    skillRegistryFile: process.env.FRAYMUS_SKILL_REGISTRY || undefined,
   },
   installer: socket
     ? {

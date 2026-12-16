@@ -130,3 +130,20 @@ curl -s -X POST http://127.0.0.1:8380/api/knowledge/search -H "authorization: Be
 ```
 
 Passing: the search returns the water note with a score above 0.62 and its citation.
+
+# Step 9 live check: an agent job with an approval
+
+Needs the step 7 setup (Ollama reachable, `fraymus-local` working). Signed in as the owner:
+
+```bash
+H=(-b cookies -H 'content-type: application/json' -H "x-csrf-token: $CSRF")
+PID=$(curl -s -X POST http://127.0.0.1:8380/api/agent/projects "${H[@]}" -d '{"title":"Check","budget":20}' | jq -r .id)
+JOB=$(curl -s -X POST http://127.0.0.1:8380/api/agent/projects/$PID/jobs "${H[@]}" \
+  -d '{"text":"What does my knowledge base say about boiling water?","model":"fraymus-local"}' | jq -r .id)
+curl -s http://127.0.0.1:8380/api/agent/projects/$PID/jobs/$JOB -b cookies | jq '{status, reply, steps: [.steps[] | {tool, status}]}'
+```
+
+Passing: the job ends `done` with an answer, its steps show the tools the model used, and
+`/api/agent/tools` shows `run_shell` as ask (or deny) for every profile and mode. A job queued with
+`"tool":"mcp__<server>__<a tool not marked read-only>"` waits in `approval` until you POST
+`/decide` with `{"step": "<its id>", "approve": true}`.

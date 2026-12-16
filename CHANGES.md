@@ -31,6 +31,11 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 | `packages/knowledge/test/pipeline.test.ts` | fraymus-ultimate `admin/tests/unit/rag_retrieval_toggle.spec.ts`, `library_fallback.spec.ts` at 0cd5dbf | Japa to node:test, same cases; two added |
 | `packages/knowledge/eval/` (corpus, goldens, baselines, `README-original.md`) | fraymus-ultimate `admin/tests/eval/` at 0cd5dbf | None. The corpus files carry their own sources and licences in their headers (Project Gutenberg texts: public domain; Python tutorial: PSF License v2; MDN: CC-BY-SA 2.5) |
 
+| `packages/agents/src/tools/*.ts`, `src/agent_media.ts`, `src/agent_media_md.ts` | fraymus-ultimate `admin/app/utils/agent_tools/` (same names), `admin/app/utils/agent_media.ts`, `admin/inertia/lib/agent_media_md.ts` at 0cd5dbf | Import paths; parameter properties written out (the code runs without a build step) |
+| `packages/agents/src/duet/*.ts` | fraymus-ultimate `admin/app/utils/duet/` at 0cd5dbf | Same; `gateway.ts` posts with fetch instead of the openai package and can use the box's own gateway |
+| `packages/agents/test/*.test.ts` (all but `runtime`) | fraymus-ultimate `admin/tests/unit/*.spec.ts` (same names) at 0cd5dbf | Import paths only |
+| `packages/agents/src/runtime.ts`, `test/runtime.test.ts` | fraymus-ultimate `fraymus-ouroboros/spine/runtime.py`, `spine/tools.py` (`policy`), `tests/test_runtime.py` at 0cd5dbf | Rewritten in TypeScript on node:sqlite with Duet's profiles and risk levels; the Python test cases rewritten for it |
+
 `packages/receipts/src/chain.ts` is ported from the Scott OS workspace (`src/chain.ts`), a Fraymus project by the same owner; it is not NOMAD code.
 
 `packages/core/src/host.ts` is adapted from chandra-fraymus (`server/local-http.js`, `allowedHost`), a Fraymus project by the same owner; it is not NOMAD code.
@@ -40,3 +45,5 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 `packages/gateway/src/gateway.ts` and `net.ts` port the provider plugin layer and address classes of ai-creation-studio (`server/plugins.mjs`, `server/hosts.mjs`), a Fraymus project by the same owner, not NOMAD code.
 
 `packages/knowledge/src/stopwords.ts` holds the English word list of the stopword package (v3.1.5, MIT licence, Copyright (c) 2015 - 2022 Fergus McDowall), which the original used through `removeStopwords`.
+
+`packages/agents/src/skills.ts` reads the registry format of agent-exam-platform's `src/fraymus/registry.py` (a Fraymus project by the same owner, not NOMAD code).
