@@ -1,0 +1,317 @@
+{
+  "$comment": "Licences of the programs the catalog installs. They run unmodified as separate containers. spdx is read from each licence file at licenceFile (fetched 2026-12-16 from the project's default branch; sha256 is of that file). NOASSERTION: no licence was found or checked. Re-check with npm run licences -- --refresh-check.",
+  "checked": "2026-12-16",
+  "apps": {
+    "nomad_kiwix_server": [
+      {
+        "what": "kiwix-serve",
+        "project": "https://github.com/kiwix/kiwix-tools",
+        "spdx": "GPL-3.0-only",
+        "licenceFile": "https://raw.githubusercontent.com/kiwix/kiwix-tools/HEAD/COPYING",
+        "sha256": "fc82ca8b6fdb18d4e3e85cfd8ab58d1bcd3f1b29abe782895abd91d64763f8e7"
+      }
+    ],
+    "nomad_qdrant": [
+      {
+        "what": "Qdrant",
+        "project": "https://github.com/qdrant/qdrant",
+        "spdx": "Apache-2.0",
+        "licenceFile": "https://raw.githubusercontent.com/qdrant/qdrant/HEAD/LICENSE",
+        "sha256": "210b508429e913d9de5301f90508bc2cbf5b2281de5b45e607c04d58f0f3bd8f"
+      }
+    ],
+    "nomad_ollama": [
+      {
+        "what": "Ollama",
+        "project": "https://github.com/ollama/ollama",
+        "spdx": "MIT",
+        "licenceFile": "https://raw.githubusercontent.com/ollama/ollama/HEAD/LICENSE",
+        "sha256": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226"
+      }
+    ],
+    "nomad_cyberchef": [
+      {
+        "what": "CyberChef",
+        "project": "https://github.com/gchq/CyberChef",
+        "spdx": "Apache-2.0",
+        "licenceFile": "https://raw.githubusercontent.com/gchq/CyberChef/HEAD/LICENSE",
+        "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+      }
+    ],
+    "nomad_flatnotes": [
+      {
+        "what": "flatnotes",
+        "project": "https://github.com/dullage/flatnotes",
+        "spdx": "MIT",
+        "licenceFile": "https://raw.githubusercontent.com/dullage/flatnotes/HEAD/LICENSE",
+        "sha256": "aea25fecb69eb02f6d431b653e3875672ec4858f4e97b823b5c4e7e297bac6fc"
+      }
+    ],
+    "nomad_kolibri_2": [
+      {
+        "what": "Kolibri",
+        "project": "https://github.com/learningequality/kolibri",
+        "spdx": "MIT",
+        "licenceFile": "https://raw.githubusercontent.com/learningequality/kolibri/HEAD/LICENSE",
+        "sha256": "3c056b34a4762a9a33aad668c5f26ed628186e4435143c00e044c5ebd726c57e"
+      }
+    ],
+    "nomad_stirling_pdf": [
+      {
+        "what": "Stirling-PDF (its app/proprietary folder has its own licence)",
+        "project": "https://github.com/Stirling-Tools/Stirling-PDF",
+        "spdx": "MIT",
+        "licenceFile": "https://raw.githubusercontent.com/Stirling-Tools/Stirling-PDF/HEAD/LICENSE",
+        "sha256": "e37c7ec776906aebe25e48288da4305afd45dee92f0231ddec68af59cbd7736b"
+      }
+    ],
+    "nomad_filebrowser": [
+      {
+        "what": "File Browser",
+        "project": "https://github.com/filebrowser/filebrowser",
+        "spdx": "Apache-2.0",
+        "licenceFile": "https://raw.githubusercontent.com/filebrowser/filebrowser/HEAD/LICENSE",
+        "sha256": "4a1946819f24b20b3144360151a4dc1ed1b8e407bfb11045a74884abd6816100"
+      }
+    ],
+    "nomad_calibreweb": [
+      {
+        "what": "Calibre-Web",
+        "project": "https://github.com/janeczku/calibre-web",
+        "spdx": "GPL-3.0-only",
+        "licenceFile": "https://raw.githubusercontent.com/janeczku/calibre-web/HEAD/LICENSE",
+        "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+      },
+      {
+        "what": "the LinuxServer.io image around it",
+        "project": "https://github.com/linuxserver/docker-calibre-web",
+        "spdx": "GPL-3.0-only",
+        "licenceFile": "https://raw.githubusercontent.com/linuxserver/docker-calibre-web/HEAD/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      }
+    ],
+    "nomad_it_tools": [
+      {
+        "what": "IT-Tools",
+        "project": "https://github.com/CorentinTh/it-tools",
+        "spdx": "GPL-3.0-only",
+        "licenceFile": "https://raw.githubusercontent.com/CorentinTh/it-tools/HEAD/LICENSE",
+        "sha256": "8b1ba204bb69a0ade2bfcf65ef294a920f6bb361b317dba43c7ef29d96332b9b"
+      }
+    ],
+    "nomad_excalidraw": [
+      {
+        "what": "Excalidraw",
+        "project": "https://github.com/excalidraw/excalidraw",
+        "spdx": "MIT",
+        "licenceFile": "https://raw.githubusercontent.com/excalidraw/excalidraw/HEAD/LICENSE",
+        "sha256": "1352d204fdb90d5e482c13139d848bc2c9300a9a7de358a0a558a23e72d0d8be"
+      }
+    ],
+    "nomad_meshtastic_web": [
+      {
+        "what": "Meshtastic Web",
+        "project": "https://github.com/meshtastic/web",
+        "spdx": "GPL-3.0-only",
+        "licenceFile": "https://raw.githubusercontent.com/meshtastic/web/HEAD/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      }
+    ],
+    "nomad_meshcore_web": [
+      {
+        "what": "MeshCore Web (no licence file found in its repository)",
+        "project": "https://github.com/aXistem-dev/meshcore-web",
+        "spdx": "NOASSERTION",
+        "licenceFile": null
+      }
+    ],
+    "nomad_homebox": [
+      {
+        "what": "Homebox",
+        "project": "https://github.com/sysadminsmedia/homebox",
+        "spdx": "AGPL-3.0-only",
+        "licenceFile": "https://raw.githubusercontent.com/sysadminsmedia/homebox/HEAD/LICENSE",
+        "sha256": "4df3c306dddaaf4baffdff5ca820cc679ac8cd6dc263c6a74517783e42fa7a3b"
+      }
+    ],
+    "nomad_vaultwarden": [
+      {
+        "what": "Vaultwarden",
+        "project": "https://github.com/dani-garcia/vaultwarden",
+        "spdx": "AGPL-3.0-only",
+        "licenceFile": "https://raw.githubusercontent.com/dani-garcia/vaultwarden/HEAD/LICENSE.txt",
+        "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+      }
+    ],
+    "nomad_jellyfin": [
+      {
+        "what": "Jellyfin",
+        "project": "https://github.com/jellyfin/jellyfin",
+        "spdx": "GPL-2.0-only",
+        "licenceFile": "https://raw.githubusercontent.com/jellyfin/jellyfin/HEAD/LICENSE",
+        "sha256": "f371b80469fb235bc500ec29e0e85b682d4a6157a158567d828ff0be544d4f1d"
+      }
+    ],
+    "nomad_translate": [
+      {
+        "what": "Bergamot translator",
+        "project": "https://github.com/browsermt/bergamot-translator",
+        "spdx": "MPL-2.0",
+        "licenceFile": "https://raw.githubusercontent.com/browsermt/bergamot-translator/HEAD/LICENSE",
+        "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5"
+      },
+      {
+        "what": "the Fraymus Ultimate proxy around it (built in eyeoverthink/fraymus-ultimate)",
+        "project": null,
+        "spdx": "Apache-2.0"
+      }
+    ],
+    "nomad_agent_factory": [
+      {
+        "what": "Agent Factory, your own project; its licence was not checked here",
+        "project": null,
+        "spdx": "NOASSERTION"
+      }
+    ],
+    "fraymus-comfyui": [
+      {
+        "what": "ComfyUI",
+        "project": "https://github.com/comfyanonymous/ComfyUI",
+        "spdx": "GPL-3.0-only",
+        "licenceFile": "https://raw.githubusercontent.com/comfyanonymous/ComfyUI/HEAD/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      {
+        "what": "the comfyui-boot image around it",
+        "project": "https://github.com/YanWenKun/ComfyUI-Docker",
+        "spdx": "MulanPSL-2.0",
+        "licenceFile": "https://raw.githubusercontent.com/YanWenKun/ComfyUI-Docker/HEAD/LICENSE",
+        "sha256": "7c91afc2c15fc478de3fc38f2678e560906859da6932f2c03b6bc9076d592d18"
+      }
+    ],
+    "fraymus-speaches": [
+      {
+        "what": "Speaches",
+        "project": "https://github.com/speaches-ai/speaches",
+        "spdx": "MIT",
+        "licenceFile": "https://raw.githubusercontent.com/speaches-ai/speaches/HEAD/LICENSE",
+        "sha256": "c589b7b81f0c09b74b7567e5383f86021a4c9bad8e10a7d2d400bbf565c4b9c7"
+      }
+    ],
+    "fraymus-pgvector": [
+      {
+        "what": "pgvector, with PostgreSQL",
+        "project": "https://github.com/pgvector/pgvector",
+        "spdx": "PostgreSQL",
+        "licenceFile": "https://raw.githubusercontent.com/pgvector/pgvector/HEAD/LICENSE",
+        "sha256": "6bba9ebeb73e27477463b05e5ef1bf303bccbddb3db9bbc95905d351604d6a87"
+      }
+    ],
+    "fraymus-litellm": [
+      {
+        "what": "LiteLLM (its litellm/enterprise folder has its own licence)",
+        "project": "https://github.com/BerriAI/litellm",
+        "spdx": "MIT",
+        "licenceFile": "https://raw.githubusercontent.com/BerriAI/litellm/HEAD/LICENSE",
+        "sha256": "4a5f5d029fb0fa6410cc3d416093d1f41571f0911f04b518088a54ea335bab30"
+      }
+    ],
+    "fraymus-crawl4ai": [
+      {
+        "what": "Crawl4AI",
+        "project": "https://github.com/unclecode/crawl4ai",
+        "spdx": "Apache-2.0",
+        "licenceFile": "https://raw.githubusercontent.com/unclecode/crawl4ai/HEAD/LICENSE",
+        "sha256": "193fe32704bee15cd74f5153e569cdf830e26445e19798a55daee32da40758aa"
+      }
+    ],
+    "fraymus-browserless": [
+      {
+        "what": "Browserless (SSPL or a commercial licence)",
+        "project": "https://github.com/browserless/browserless",
+        "spdx": "SSPL-1.0",
+        "licenceFile": "https://raw.githubusercontent.com/browserless/browserless/HEAD/LICENSE",
+        "sha256": "11cc057540a8c1dcea4cddba6ee8b1fec3ccfe8931cb5b6f4dc9eeda72c11691"
+      }
+    ],
+    "fraymus-memory": [
+      {
+        "what": "Hindsight",
+        "project": "https://github.com/vectorize-io/hindsight",
+        "spdx": "MIT",
+        "licenceFile": "https://raw.githubusercontent.com/vectorize-io/hindsight/HEAD/LICENSE",
+        "sha256": "01fde0bedf83bdc185065d7af524a61690efe576a67f922eaff3a1280c17b63a"
+      }
+    ],
+    "fraymus-gitea": [
+      {
+        "what": "Gitea",
+        "project": "https://github.com/go-gitea/gitea",
+        "spdx": "MIT",
+        "licenceFile": "https://raw.githubusercontent.com/go-gitea/gitea/HEAD/LICENSE",
+        "sha256": "ed2f10a9d78b8c6c9ef33f1420d0eb266981891caf2f15d630553f02dc60d3ae"
+      }
+    ],
+    "fraymus-code-server": [
+      {
+        "what": "code-server",
+        "project": "https://github.com/coder/code-server",
+        "spdx": "MIT",
+        "licenceFile": "https://raw.githubusercontent.com/coder/code-server/HEAD/LICENSE",
+        "sha256": "872184c17fe5a3379da02acd21949ea2fcf4793bd4a3b920a96ba8b147741745"
+      },
+      {
+        "what": "the LinuxServer.io image around it",
+        "project": "https://github.com/linuxserver/docker-code-server",
+        "spdx": "GPL-3.0-only",
+        "licenceFile": "https://raw.githubusercontent.com/linuxserver/docker-code-server/HEAD/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      }
+    ],
+    "fraymus-uptime-kuma": [
+      {
+        "what": "Uptime Kuma",
+        "project": "https://github.com/louislam/uptime-kuma",
+        "spdx": "MIT",
+        "licenceFile": "https://raw.githubusercontent.com/louislam/uptime-kuma/HEAD/LICENSE",
+        "sha256": "a0e4fe6bed45a817794411c8ddf2deffbe010ac3a2b2f47e5b8d2fe2f9486883"
+      }
+    ],
+    "fraymus-filebrowser": [
+      {
+        "what": "File Browser",
+        "project": "https://github.com/filebrowser/filebrowser",
+        "spdx": "Apache-2.0",
+        "licenceFile": "https://raw.githubusercontent.com/filebrowser/filebrowser/HEAD/LICENSE",
+        "sha256": "4a1946819f24b20b3144360151a4dc1ed1b8e407bfb11045a74884abd6816100"
+      }
+    ],
+    "fraymus-excalidraw": [
+      {
+        "what": "Excalidraw",
+        "project": "https://github.com/excalidraw/excalidraw",
+        "spdx": "MIT",
+        "licenceFile": "https://raw.githubusercontent.com/excalidraw/excalidraw/HEAD/LICENSE",
+        "sha256": "1352d204fdb90d5e482c13139d848bc2c9300a9a7de358a0a558a23e72d0d8be"
+      }
+    ],
+    "fraymus-unsloth": [
+      {
+        "what": "Unsloth",
+        "project": "https://github.com/unslothai/unsloth",
+        "spdx": "Apache-2.0",
+        "licenceFile": "https://raw.githubusercontent.com/unslothai/unsloth/HEAD/LICENSE",
+        "sha256": "40e0b458a68b557560def38b106a1a0da1aac57685536dcb882f1c78c647e4d3"
+      }
+    ],
+    "fraymus-cloudflared": [
+      {
+        "what": "cloudflared",
+        "project": "https://github.com/cloudflare/cloudflared",
+        "spdx": "Apache-2.0",
+        "licenceFile": "https://raw.githubusercontent.com/cloudflare/cloudflared/HEAD/LICENSE",
+        "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+      }
+    ]
+  }
+}

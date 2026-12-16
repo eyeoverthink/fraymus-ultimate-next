@@ -73,3 +73,5 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 `packages/core/vendor/scott-os/` holds files built by Scott-OS-v1's `npm run vendor` (`eyeoverthink/Scott-OS-v1`, `component/`, commit named in VERSION.json), a Fraymus project by the same owner, not NOMAD code; taken from Agent Factory's vendored copy, unchanged. The fonts inside `scott-os-fonts.css` are under the SIL Open Font License 1.1. The `*.d.mts` beside them and `packages/core/src/scott.ts` were written for this repo.
 
 `packages/web/src/styles.css` starts from ai-creation-studio's `src/styles.css` (its colours, top bar, panels and segmented control), a Fraymus project by the same owner, not NOMAD code. `deploy/user-agent/box.scenarios.json` is written for fraymus-user-agent (`eyeoverthink/fraymus-user-agent`, same owner), whose scenario format it follows; nothing of it is copied here.
+
+`catalog/licences.json` records, for each catalog app, the address and sha256 of its project's own licence file as read on 2026-12-16; no licence text is copied into this repo.

@@ -265,3 +265,11 @@ want the new box to keep using the old box's files (the Wikipedia library, maps,
 `paths.storage` in `/opt/fraymus/config/machine.json` to the old storage folder before installing the
 apps, and stop the old box's containers first so the names are free.
 
+## Step 15: CI and releases
+
+Once this code is in its GitHub repo, open any pull request and wait for the CI check.
+
+Passing: both jobs are green; the run's summary page shows the licence report with its "GPL and AGPL parts"
+section; the run's files include `sbom.cdx.json`, `sbom-core-image.cdx.json`, `sbom-installer-image.cdx.json`
+and `licences.md`. For a release, push a tag (`git tag v0.6.0 && git push origin v0.6.0`): the release
+page then carries the same files and the two images appear under the repo's Packages.

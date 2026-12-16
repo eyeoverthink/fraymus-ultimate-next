@@ -1,0 +1,98 @@
+# Every test on every pull request and every push to main (step 15), then both images built,
+# started and described: a bill of materials and a licence report from the built images.
+# Actions are pinned by commit; the tag each one is is in the comment beside it.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:   # release.yml runs these first
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (Node, web shell, media, fresh Linux install)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.x'
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Tools the media tests use
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg espeak-ng
+          python -m pip install --quiet pillow pytest
+      - run: npm ci
+      - name: Typecheck and every test (core packages and web shell)
+        run: npm run check
+      - name: Media tests (Ouroboros renderer)
+        run: npm run test:media
+      - name: Fresh Linux install, checked for machine-specific paths
+        run: npm run check:fresh -- --no-tests
+      - name: The web shell builds
+        run: npm run build:web
+
+  images:
+    name: Images, bill of materials and licence report
+    runs-on: ubuntu-24.04
+    needs: test
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.x'
+          cache: npm
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the core and installer images
+        run: |
+          docker buildx build --target core --load -t fraymus-next-core:ci .
+          docker buildx build --target installer --load -t fraymus-next-installer:ci .
+      - name: The core image starts and answers
+        run: |
+          mkdir -p "$RUNNER_TEMP/core" && sudo chown 1000:1000 "$RUNNER_TEMP/core"
+          docker run -d --name core-ci -p 127.0.0.1:8380:8380 -e FRAYMUS_HOST=0.0.0.0 -e FRAYMUS_ALLOW_REMOTE=1 \
+            -v "$RUNNER_TEMP/core:/data" fraymus-next-core:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8380/api/health && exit 0; sleep 1; done
+          docker logs core-ci; exit 1
+      - name: The installer image has Docker's CLI and compose
+        run: docker run --rm --entrypoint sh fraymus-next-installer:ci -c 'docker --version && docker compose version'
+      - name: The box's compose file is valid
+        run: docker compose -f deploy/compose.yml config -q
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: fraymus-next-core:ci
+          format: cyclonedx-json
+          output-file: sbom-core-image.cdx.json
+          upload-artifact: false
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: fraymus-next-installer:ci
+          format: cyclonedx-json
+          output-file: sbom-installer-image.cdx.json
+          upload-artifact: false
+      - run: npm ci
+      - name: Bill of materials and licence report, with both images' packages
+        run: |
+          npm run release:reports -- --out release \
+            --image-sbom core=sbom-core-image.cdx.json --image-sbom installer=sbom-installer-image.cdx.json
+          cp sbom-core-image.cdx.json sbom-installer-image.cdx.json release/
+          cat release/licences.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-reports
+          path: release/

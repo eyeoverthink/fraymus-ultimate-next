@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import type { AppManifest } from '../../contracts/src/types.ts';
 import { rowToManifest } from '../../import-nomad/src/convert.ts';
-import { STORAGE_TOKEN, type SeedRow } from '../../import-nomad/src/extract.ts';
+import type { SeedRow } from '../../import-nomad/src/extract.ts';
 import { DumpError, parseDump, rowsOf, type SqlValue } from './sqldump.ts';
 
 export interface ImportedApp {
@@ -59,6 +59,10 @@ const bool = (v: SqlValue) => v === 1 || v === '1' || v === 'true';
 const str = (v: SqlValue) => (v === null ? null : String(v));
 /** MySQL DATETIME as the dump writes it (UTC, the dump sets TIME_ZONE='+00:00') → ISO 8601. */
 export const isoTime = (v: SqlValue) => (v === null || v === '0000-00-00 00:00:00' ? null : `${String(v).replace(' ', 'T')}Z`);
+
+// The same token as import-nomad's STORAGE_TOKEN; not imported from extract.ts, which loads the
+// TypeScript compiler, a build-time tool the core's image does not carry.
+const STORAGE_TOKEN = '${storage}';
 
 /** The original's storage path on the old box (NOMAD_STORAGE_PATH; the installer's default). */
 export const NOMAD_STORAGE = '/opt/project-nomad/storage';

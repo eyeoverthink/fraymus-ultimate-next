@@ -213,6 +213,18 @@ Checked here: 641 tests pass (2 skipped), including the original's GPU and AMD o
 
 Checked here: the dump in `packages/migrate/test/fixtures` is real. I ran the original's own 51 migrations and its seeder on MariaDB 10.11, added a used box's apps, settings and chats through its own models and chat service, and dumped it. Importing it gives the same installed apps, every setting, and both chats with all 5 messages, times and sources, checked against what the database itself returned. Running `install.sh` twice against a stand-in Docker keeps every file byte for byte; 654 tests pass (2 skipped). Not checked here: a real Docker install and a dump from your own box (`deploy/LIVE-CHECK.md`, step 14). The Chat page doesn't list saved chats yet; the routes are there.
 
+## Step 15: CI and releases
+
+| Path | What it is |
+| --- | --- |
+| `.github/workflows/ci.yml` | On every pull request and every push to main: typecheck and all tests, the media renderer's tests, the fresh-install check, the web shell build; then both images are built, the core image is started and must answer `/api/health`, the installer image must have Docker's CLI and compose, the box's compose file must be valid, and each image gets a bill of materials (syft). The reports are kept with the run and shown on its summary page. Every action is pinned to a commit |
+| `.github/workflows/release.yml` | On a tag such as `v0.6.0`: the same checks first, then both images pushed to GitHub's container registry next to this repo, and the bill of materials and licence report attached to the GitHub release |
+| `catalog/licences.json` | The licence of every app and stack member in the catalog, read from each project's own licence file (address and sha256 of the file as read, 2026-12-16). Two have no licence file: MeshCore Web and Agent Factory are listed as unknown |
+| `packages/release/` | Builds the box's bill of materials (CycloneDX 1.5: the npm packages that ship in the core image, the web shell's bundle, the base images, the files carried over from other projects, the host tools the media renderer calls, every catalog image) and the licence report, with a section listing every GPL and AGPL part and what each one means for the box |
+| `scripts/release-reports.mts` | `npm run release:reports` writes `release/sbom.cdx.json`, `release/licences.md` and `release/licences.json`; `--image-sbom core=file.json` adds an image's own bill of materials; `--verify-licence-files` fetches each licence file again and checks its sha256 |
+
+Checked here: 658 tests pass (2 skipped), including one that follows every import the core makes at run time and allows only Node's own modules and the packages that ship in the image (this found ajv listed as a build-only package, which `npm ci --omit=dev` would have left out). Both images build from the Dockerfile on this Linux workspace; the core image starts and answers `/api/health`, and the installer image has Docker 28.5.2 and Compose 2.40.3. The licence report lists 12 GPL or AGPL parts: the media renderer's host tools FFmpeg and espeak-ng, Calibre-Web and its image, IT-Tools, Jellyfin, kiwix-serve, Meshtastic Web, ComfyUI, the code-server image, and Homebox and Vaultwarden (AGPL). Browserless is SSPL and Bergamot MPL-2.0; those are listed with their terms too. None of these is linked into the box's own code; each runs as its own program. Not checked here: CI on GitHub itself, which can only run once this code is in its repo.
+
 ## Run it
 
 Needs Node 22.18 or newer (TypeScript runs directly, no build step).
@@ -226,6 +238,7 @@ sudo deploy/install.sh                 # install with Docker, or re-run to updat
 npm run machine -- init /etc/fraymus/machine.json   # this machine's profile (paths, GPU, Ollama, context)
 npm start                              # the core on http://127.0.0.1:8380 (data in ./data, or the profile's paths.data with FRAYMUS_MACHINE)
 npm run check:fresh                    # step 13: a fresh Linux install, checked for machine-specific paths
+npm run release:reports                # step 15: bill of materials and licence report into ./release
 npm run import:nomad -- /path/to/fraymus-ultimate   # re-import the catalog from a checkout
 npm run eval:retrieval                 # step 8 against the saved baselines (needs Ollama with nomic-embed-text:v1.5)
 FRAYMUS_ULTIMATE_DIR=/path/to/fraymus-ultimate npm test   # also test against a live checkout

@@ -7,3 +7,4 @@ packages/web/dist/
 packages/web/.ssr/
 __pycache__/
 *.pyc
+/release/
