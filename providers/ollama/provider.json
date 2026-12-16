@@ -1,0 +1,14 @@
+{
+  "schema": "fraymus-provider/1",
+  "id": "ollama",
+  "name": "Ollama",
+  "version": "1.0.0",
+  "kind": "local",
+  "capabilities": ["text", "vision"],
+  "description": "Ollama on this machine or another one on your local network or Tailscale.",
+  "entry": "index.mjs",
+  "settings": [
+    { "key": "baseUrl", "label": "Ollama address", "type": "url", "required": true, "default": "http://127.0.0.1:11434", "help": "This machine, the local network or Tailscale. A public address is refused." }
+  ],
+  "network": "lan"
+}

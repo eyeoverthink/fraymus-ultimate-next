@@ -4,7 +4,7 @@ A modern rebuild of [Fraymus Ultimate](https://github.com/eyeoverthink/fraymus-u
 
 The full map of the original and the 16-step plan are in the Claude Doc "Fraymus Ultimate: map and modern rebuild plan".
 
-**Status: steps 1 to 6 of 16 are built.** The live checks for steps 4 and 5 still have to run on a machine with Docker (`deploy/LIVE-CHECK.md`).
+**Status: steps 1 to 7 of 16 are built.** The live checks for steps 4 and 5 still have to run on a machine with Docker (`deploy/LIVE-CHECK.md`).
 
 ## Step 1: contracts and the catalog import
 
@@ -103,6 +103,19 @@ Not carried over yet: Calibre-Web's empty library (needs the bundled `metadata.d
 | `scripts/make-gate-fixture.py` | Test passes made by the gate's own code with a throwaway key, so the tests read its real format |
 
 The rule: an app whose image or source is under `eyeoverthink` installs only when a trusted gate signed a PASS for its exact manifest, image digest included. Anything else from your repos stays listed but can't install, and can't be updated to a tag. `GET /api/verified` shows which apps have a PASS and why not; `POST /api/verified` adds one while the box runs (refusals are receipts too). The gate keys come from `FRAYMUS_GATE_PUBLIC_KEY`.
+
+## Step 7: the model gateway
+
+| Path | What it is |
+| --- | --- |
+| `packages/gateway/src/gateway.ts` | Provider plugins, ported from ai-creation-studio's `server/plugins.mjs` (manifest + `.mjs` code, settings form, secrets kept apart, code loaded only when used), plus `chat(ctx, request)`, routes and fallback rules |
+| `packages/gateway/src/net.ts` | Each provider's own `fetch`, held to the network its manifest names (`loopback`, `lan`, `internet`), checked when the connection is made. Cloud metadata addresses are never reachable. Address classes ported from ai-creation-studio's `server/hosts.mjs` |
+| `providers/` | Ollama (this machine or your network), any OpenAI-style server on your network (llama.cpp, LM Studio, vLLM, LiteLLM), OpenAI and Gemini with your keys |
+| `packages/core/src/models.ts` | `POST /v1/chat/completions` and `GET /v1/models` for agents (Bearer token) and the owner; provider settings and routes for the owner; a `MODEL_RECEIPT` for every call, with no message text in it |
+
+How routing works: a caller names a route (`fraymus-local` is made on first start: Ollama, `llama3.1:8b`, local-only) or `provider/model`. A route tries its listed targets in order. A local-only route may list only providers that stay on your network, so it can't be saved with a cloud provider in it, and it is checked again on every call. A failed provider is never swapped for one the route doesn't list, so nothing reaches the cloud unless you put a cloud provider in that route. `provider/model` has no fallback, and a request a provider calls wrong (4xx) isn't retried elsewhere.
+
+Not yet: streaming answers (`stream: true` is refused for now), embeddings, image and speech (step 12), and encrypting provider keys at rest (they sit in the core's database, in its mode-700 data folder, like app secrets).
 
 ## Run it
 

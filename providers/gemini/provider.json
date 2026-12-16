@@ -1,0 +1,15 @@
+{
+  "schema": "fraymus-provider/1",
+  "id": "gemini",
+  "name": "Google Gemini (cloud)",
+  "version": "1.0.0",
+  "kind": "online",
+  "capabilities": ["text", "vision"],
+  "description": "Gemini through Google's OpenAI-style endpoint, with your key. Calls leave this box; a local-only route never uses it.",
+  "entry": "../openai-compatible/index.mjs",
+  "settings": [
+    { "key": "baseUrl", "label": "API address", "type": "url", "required": true, "default": "https://generativelanguage.googleapis.com/v1beta/openai" },
+    { "key": "apiKey", "label": "API key", "type": "secret", "required": true }
+  ],
+  "network": "internet"
+}

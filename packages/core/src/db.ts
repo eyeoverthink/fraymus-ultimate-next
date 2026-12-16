@@ -57,6 +57,27 @@ const MIGRATIONS: string[] = [
      key_id TEXT NOT NULL,
      added_at INTEGER NOT NULL
    );`,
+  // Step 7: the model gateway's provider settings and routes. One local-only route to start.
+  `CREATE TABLE provider_values (
+     provider_id TEXT NOT NULL,
+     key TEXT NOT NULL,
+     value_json TEXT NOT NULL,
+     PRIMARY KEY (provider_id, key)
+   );
+   CREATE TABLE provider_secrets (
+     provider_id TEXT NOT NULL,
+     key TEXT NOT NULL,
+     value TEXT NOT NULL,
+     PRIMARY KEY (provider_id, key)
+   );
+   CREATE TABLE model_routes (
+     name TEXT PRIMARY KEY,
+     local_only INTEGER NOT NULL CHECK (local_only IN (0, 1)),
+     targets_json TEXT NOT NULL,
+     updated_at INTEGER NOT NULL
+   );
+   INSERT INTO model_routes (name, local_only, targets_json, updated_at)
+     VALUES ('fraymus-local', 1, '[{"provider":"ollama","model":"llama3.1:8b"}]', 0);`,
 ];
 
 export function openDb(file: string): Db {

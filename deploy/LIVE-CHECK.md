@@ -82,3 +82,23 @@ curl -sI http://127.0.0.1:8510 | head -1
 Passing: Agent Factory shows as verified, installs, and runs the pinned image. Change one hex
 character of the digest in `manifest.json` and restart the core: it shows as not verified and the
 install is refused.
+
+# Step 7 live check: chat through the gateway with Ollama
+
+Needs Ollama on the machine with a model pulled (`ollama pull llama3.1:8b`). Inside Docker,
+"this machine" is the container, so give the core Ollama's address on your network.
+
+```bash
+# As the owner (cookie and CSRF from sign-in), point the Ollama provider at it:
+curl -s -X PUT http://127.0.0.1:8380/api/providers/ollama/settings -b cookies \
+  -H 'content-type: application/json' -H "x-csrf-token: $CSRF" \
+  -d '{"values":{"baseUrl":"http://<your machine LAN address>:11434"}}'
+curl -s http://127.0.0.1:8380/api/providers/ollama/health -b cookies
+
+# Make an agent token (POST /api/tokens), then chat as that agent:
+curl -s http://127.0.0.1:8380/v1/chat/completions -H "authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"model":"fraymus-local","messages":[{"role":"user","content":"Say hi in five words."}]}'
+
+# Stop Ollama and ask again: a 503 that says the route is local-only and nothing was sent anywhere else.
+```

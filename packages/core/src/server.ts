@@ -17,6 +17,8 @@ import { buildRoutes, isLoopback } from './routes.ts';
 import { loadFullCatalog, type Catalog } from './catalog.ts';
 import { AppOps, type InstallerLink } from './apps.ts';
 import { applyVerified } from './verified.ts';
+import { Gateway, type IpClass } from '../../gateway/src/index.ts';
+import { DbProviderStore, buildModelRoutes, loadRoutes } from './models.ts';
 import { openApiDocument } from './openapi.ts';
 import { hostAllowed, normaliseHostEntry } from './host.ts';
 
@@ -40,6 +42,10 @@ export interface CoreOptions {
   gateKeys?: string[];
   /** GitHub owners whose apps need a gate PASS (default: eyeoverthink). */
   ownRepoOwners?: string[];
+  /** Folders of model providers (default: providers/ in the repo, then providers/ in the data folder). */
+  providerDirs?: string[];
+  /** For tests: how the gateway classes addresses. */
+  gatewayClassify?: (ip: string) => IpClass;
   host?: string;
   port?: number;
   /** Needed to listen on anything but loopback. */
@@ -61,6 +67,7 @@ export interface CoreState {
   catalog: AppManifest[];
   full: Catalog;
   apps: AppOps;
+  gateway: Gateway;
   openapi: ReturnType<typeof openApiDocument>;
   opts: Required<Pick<CoreOptions, 'sessionTtlMs'>> & { version: string };
 }
@@ -76,6 +83,7 @@ export interface Core {
 const defaultCatalog = fileURLToPath(new URL('../../../catalog/apps', import.meta.url));
 const defaultStacks = fileURLToPath(new URL('../../../catalog/stacks', import.meta.url));
 const defaultVerified = fileURLToPath(new URL('../../../catalog/verified', import.meta.url));
+const defaultProviders = fileURLToPath(new URL('../../../providers', import.meta.url));
 
 export function assertBindAllowed(host: string, allowRemote: boolean) {
   const loop = host === 'localhost' || isLoopback(host) || host.startsWith('127.');
@@ -106,12 +114,12 @@ function send(res: ServerResponse, status: number, body: unknown, headers: Recor
   res.end(text);
 }
 
-async function readBody(req: IncomingMessage): Promise<unknown> {
+async function readBody(req: IncomingMessage, max = MAX_BODY_BYTES): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > MAX_BODY_BYTES) throw new HttpError(413, 'The request body is too large.');
+    if (size > max) throw new HttpError(413, 'The request body is too large.');
     chunks.push(chunk as Buffer);
   }
   if (!size) return undefined;
@@ -150,10 +158,16 @@ export async function createCore(options: CoreOptions): Promise<Core> {
     catalog: full.apps,
     full,
     apps: new AppOps({ db, chain, catalog: full, link: options.installer ?? null, clock, reservedPorts: options.reservedPorts, verified, owners, gateKeys }),
+    gateway: new Gateway({
+      dirs: options.providerDirs ?? [defaultProviders, join(dataDir, 'providers')],
+      store: new DbProviderStore(db),
+      routes: () => loadRoutes(db),
+      classify: options.gatewayClassify,
+    }),
     openapi: null as unknown as CoreState['openapi'],
     opts: { sessionTtlMs: options.sessionTtlMs ?? 12 * 60 * 60_000, version: VERSION },
   };
-  const table = buildRoutes(state);
+  const table = [...buildRoutes(state), ...buildModelRoutes(db, chain, state.gateway)];
   state.openapi = openApiDocument(table, VERSION);
   const routes = table.map(compile);
   const ajv = new Ajv2020({ allErrors: true, strict: true });
@@ -193,7 +207,7 @@ export async function createCore(options: CoreOptions): Promise<Core> {
       }
     }
 
-    const body = UNSAFE.has(route.method) ? await readBody(req) : undefined;
+    const body = UNSAFE.has(route.method) ? await readBody(req, route.maxBody) : undefined;
     const check = bodyCheck.get(route);
     if (check && !check(body ?? {})) {
       throw new HttpError(400, `Invalid request: ${(check.errors ?? []).map((e) => `${e.instancePath || 'body'} ${e.message}`).join('; ')}`);
@@ -207,7 +221,8 @@ export async function createCore(options: CoreOptions): Promise<Core> {
 
   const server = createServer((req, res) => {
     handle(req, res).catch((e) => {
-      if (e instanceof HttpError) send(res, e.status, { error: e.message });
+      // A body cut off part way leaves the connection unusable, so close it.
+      if (e instanceof HttpError) send(res, e.status, { error: e.message }, e.status === 413 ? { connection: 'close' } : {});
       else {
         console.error(e);
         send(res, 500, { error: 'Something went wrong on the server. The details are in its log.' });

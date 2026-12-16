@@ -1,0 +1,15 @@
+{
+  "schema": "fraymus-provider/1",
+  "id": "openai-compatible",
+  "name": "OpenAI-style server on your network",
+  "version": "1.0.0",
+  "kind": "local",
+  "capabilities": ["text", "vision"],
+  "description": "Any server that speaks the OpenAI API on this machine, the local network or Tailscale: llama.cpp, LM Studio, vLLM, LiteLLM and others.",
+  "entry": "index.mjs",
+  "settings": [
+    { "key": "baseUrl", "label": "Server address, ending in /v1", "type": "url", "required": true, "help": "For example http://192.168.1.20:8080/v1. A public address is refused." },
+    { "key": "apiKey", "label": "API key (if the server needs one)", "type": "secret" }
+  ],
+  "network": "lan"
+}

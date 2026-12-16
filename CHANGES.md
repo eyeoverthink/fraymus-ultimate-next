@@ -25,3 +25,5 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 `packages/core/src/host.ts` is adapted from chandra-fraymus (`server/local-http.js`, `allowedHost`), a Fraymus project by the same owner; it is not NOMAD code.
 
 `packages/core/src/verified.ts` reads the report format written by agent-exam-platform's `src/fraymus/signing.py` and `gate.py` (a Fraymus project by the same owner, not NOMAD code); `scripts/gate-sign-app.py` and `scripts/make-gate-fixture.py` call that gate.
+
+`packages/gateway/src/gateway.ts` and `net.ts` port the provider plugin layer and address classes of ai-creation-studio (`server/plugins.mjs`, `server/hosts.mjs`), a Fraymus project by the same owner, not NOMAD code.

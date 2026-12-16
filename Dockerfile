@@ -10,6 +10,7 @@ RUN npm ci --omit=dev --ignore-scripts || npm ci --ignore-scripts
 COPY packages ./packages
 COPY catalog ./catalog
 COPY scripts ./scripts
+COPY providers ./providers
 ENV NODE_ENV=production
 
 FROM base AS core

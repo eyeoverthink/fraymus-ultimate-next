@@ -41,6 +41,8 @@ export interface Route {
   summary: string;
   /** JSON Schema for the request body; requests are checked against it before the handler runs. */
   body?: Record<string, unknown>;
+  /** Largest request body in bytes (default 64 KB). */
+  maxBody?: number;
   /** Responses for the API document (status -> description). */
   responses: Record<string, string>;
   handler(ctx: RouteContext): Promise<RouteResult> | RouteResult;
