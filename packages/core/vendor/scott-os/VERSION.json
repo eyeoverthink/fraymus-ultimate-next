@@ -1,0 +1,12 @@
+{
+  "package": "0.1.0",
+  "source": "eyeoverthink/Scott-OS-v1, component/",
+  "commit": "4dd56dcdfda7ea3424c2922aaf63a30d29d4e6a4",
+  "files": {
+    "scott-os.js": "383c10b16cd7c518c03b0109b01b225e40075935c6049fc45cc71de2cf7215b2",
+    "scott-os-server.mjs": "0f2e467179f1e3ce3b34d72f732542e9bd9f01581eba07d049d2cdcbf81a18cb",
+    "scott-os-fonts.css": "8df1b7df773862c31454186846dae4ddab782b572e776d84fdd38c568b56ac68",
+    "scott-os-contract-suite.mjs": "f4279820abf50369e8ad077df7d46a05a2058a993c9e07ccfa0b34bd42e939be",
+    "vitest-shim.mjs": "a88830003d8fc514b63637af9d7f0982839b946c8cf2a085ccdb1d96171111ab"
+  }
+}

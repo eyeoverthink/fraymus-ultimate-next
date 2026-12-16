@@ -22,6 +22,7 @@ import { DbProviderStore, buildModelRoutes, loadRoutes } from './models.ts';
 import { buildKnowledgeRoutes, createKnowledge, type KnowledgeOptions, type KnowledgeState } from './knowledge.ts';
 import { buildAgentRoutes, createAgents, type AgentOptions, type AgentState } from './agents.ts';
 import { buildMemoryRoutes, createMemory, type MemoryOptions, type MemoryState } from './memory.ts';
+import { buildScottRoutes } from './scott.ts';
 import { openApiDocument } from './openapi.ts';
 import { hostAllowed, normaliseHostEntry } from './host.ts';
 
@@ -186,7 +187,7 @@ export async function createCore(options: CoreOptions): Promise<Core> {
   state.memory = createMemory({ apps: state.apps, chain, classify: options.gatewayClassify, options: options.memory });
   state.agents = createAgents({ dataDir, gateway: state.gateway, knowledge: state.knowledge, memory: state.memory, chain, routes: () => loadRoutes(db), options: options.agents });
   await state.agents.refreshMcp();
-  const table = [...buildRoutes(state), ...buildModelRoutes(db, chain, state.gateway), ...buildKnowledgeRoutes(state.knowledge, chain), ...buildAgentRoutes(state.agents), ...buildMemoryRoutes(state.memory)];
+  const table = [...buildRoutes(state), ...buildModelRoutes(db, chain, state.gateway), ...buildKnowledgeRoutes(state.knowledge, chain), ...buildAgentRoutes(state.agents), ...buildMemoryRoutes(state.memory), ...buildScottRoutes(dataDir)];
   state.openapi = openApiDocument(table, VERSION);
   const routes = table.map(compile);
   const ajv = new Ajv2020({ allErrors: true, strict: true });
@@ -235,6 +236,10 @@ export async function createCore(options: CoreOptions): Promise<Core> {
       req, res, params, query: url.searchParams, body, principal, now,
       remoteAddress: req.socket.remoteAddress ?? '',
     });
+    if (result.handled || res.headersSent) {
+      if (!res.headersSent) send(res, 500, { error: 'Something went wrong on the server.' });
+      return;
+    }
     send(res, result.status ?? 200, result.body, result.headers);
   }
 

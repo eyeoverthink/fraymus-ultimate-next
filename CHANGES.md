@@ -55,3 +55,5 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 `packages/memory/src/flygnn.ts`, `src/flygnn_check.ts`, `deploy/flygnn/` and `packages/agents/src/tools/memory.ts` talk to flygnn (`eyeoverthink/flygnn`, a Fraymus project by the same owner, not NOMAD code) over its HTTP tool interface; `flygnn_check.ts` follows its `bench/serve.js` and loads its own code from a checkout when given one. Nothing of flygnn is copied into this repo.
 
 `packages/memory/src/hindsight.ts` is a client for Hindsight's REST API (Vectorize AI, MIT licence); Hindsight itself runs unmodified from its official image as part of the spine stack and is not part of this repository's code.
+
+`packages/core/vendor/scott-os/` holds files built by Scott-OS-v1's `npm run vendor` (`eyeoverthink/Scott-OS-v1`, `component/`, commit named in VERSION.json), a Fraymus project by the same owner, not NOMAD code; taken from Agent Factory's vendored copy, unchanged. The fonts inside `scott-os-fonts.css` are under the SIL Open Font License 1.1. The `*.d.mts` beside them and `packages/core/src/scott.ts` were written for this repo.

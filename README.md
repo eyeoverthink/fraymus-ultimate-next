@@ -161,6 +161,15 @@ A retain and every flygnn write leave a `MEMORY` receipt with a digest of what w
 
 Checked here: retain then recall end to end through the core and the runtime against a Hindsight stand-in, and flygnn's `metrics:serve` checks against a real flygnn server behind the core (same numbers as flygnn's own run: `associate("rain")` 0.715, fingerprint `0d9a0796c144`, P(wet | rain) 0.814 after learning). The live run against your Hindsight is in `deploy/LIVE-CHECK.md`.
 
+## Step 11 (in progress): the web shell
+
+| Path | What it is |
+| --- | --- |
+| `packages/core/vendor/scott-os/` | The Scott OS workspace from your `eyeoverthink/Scott-OS-v1` (commit 4dd56dc), the same vendored files Agent Factory runs, each checked against VERSION.json |
+| `packages/core/src/scott.ts` | Scott OS's server (`mountScottOS`) on `/api/scott/projects/:id/scott/*`, behind the owner sign-in, CSRF and the Host check; ledger, state and key per project in `<data>/scott-os/<id>/` |
+
+Checked: Scott-OS-v1's shared ScottHost suite passes against the core's routes (15 cases, tampering included), and an agent token, a missing CSRF token or a missing `x-scott-os` header is refused. Still to come, once the shell's packages are installed: the shell itself (Home, Apps, Library, Maps, Chat, approvals with their receipts), its component tests, and a fraymus-user-agent scenario run against a local box.
+
 ## Run it
 
 Needs Node 22.18 or newer (TypeScript runs directly, no build step).

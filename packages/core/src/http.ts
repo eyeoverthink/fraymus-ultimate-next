@@ -28,6 +28,8 @@ export interface RouteContext {
 }
 
 export interface RouteResult {
+  /** The handler wrote the response itself (Scott OS's routes, live updates). */
+  handled?: boolean;
   status?: number;
   body?: unknown;
   headers?: Record<string, string | string[]>;
