@@ -19,6 +19,7 @@
     "check:flygnn": "node --disable-warning=ExperimentalWarning scripts/check-flygnn.mts",
     "machine": "node --disable-warning=ExperimentalWarning scripts/machine.mts",
     "check:fresh": "node --disable-warning=ExperimentalWarning scripts/check-fresh-linux.mts",
+    "check:phone": "node --disable-warning=ExperimentalWarning scripts/check-phone.mts",
     "release:reports": "node --disable-warning=ExperimentalWarning scripts/release-reports.mts",
     "build:web": "node --disable-warning=ExperimentalWarning scripts/build-web.mts",
     "test:web": "vitest run --config packages/web/vite.config.ts",

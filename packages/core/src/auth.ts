@@ -58,11 +58,11 @@ export interface Principal {
   tokenId?: number;
 }
 
-export function createSession(db: Db, userId: number, ttlMs: number, now: number) {
+export function createSession(db: Db, userId: number, ttlMs: number, now: number, meta: { label?: string; via?: 'local' | 'lan' } = {}) {
   const token = newToken();
   const csrf = newToken();
-  db.prepare('INSERT INTO sessions (token_sha256, user_id, csrf, created_at, expires_at) VALUES (?, ?, ?, ?, ?)').run(
-    sha256(token), userId, csrf, now, now + ttlMs,
+  db.prepare('INSERT INTO sessions (token_sha256, user_id, csrf, created_at, expires_at, label, via, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
+    sha256(token), userId, csrf, now, now + ttlMs, meta.label ?? null, meta.via ?? 'local', now,
   );
   return { token, csrf, expiresAt: now + ttlMs };
 }
@@ -79,6 +79,8 @@ export function sessionPrincipal(db: Db, token: string, now: number): Principal 
     db.prepare('DELETE FROM sessions WHERE token_sha256 = ?').run(row.token_sha256);
     return null;
   }
+  // Last seen, for the Devices page; written at most once a minute.
+  db.prepare('UPDATE sessions SET last_seen = ? WHERE token_sha256 = ? AND (last_seen IS NULL OR last_seen < ?)').run(now, row.token_sha256, now - 60_000);
   return { kind: 'session', role: row.role, userId: row.id, name: row.username, csrf: row.csrf, sessionHash: row.token_sha256 };
 }
 
@@ -119,4 +121,25 @@ export class Lockout {
   succeed(name: string, addr: string) {
     this.failures.delete(this.key(name, addr));
   }
+}
+
+/** A short name for the device a browser runs on, from its User-Agent: "iPhone, Safari", "Android, Chrome", "Mac, Firefox". */
+export function deviceLabel(userAgent: string | undefined): string {
+  const ua = userAgent ?? '';
+  const device =
+    /iPhone/.test(ua) ? 'iPhone' :
+    /iPad/.test(ua) ? 'iPad' :
+    /Android/.test(ua) ? 'Android' :
+    /Macintosh|Mac OS X/.test(ua) ? 'Mac' :
+    /Windows/.test(ua) ? 'Windows' :
+    /CrOS/.test(ua) ? 'Chromebook' :
+    /Linux/.test(ua) ? 'Linux' : '';
+  const browser =
+    /Edg\//.test(ua) ? 'Edge' :
+    /Firefox\/|FxiOS/.test(ua) ? 'Firefox' :
+    /Chrome\/|CriOS/.test(ua) ? 'Chrome' :
+    /Safari\//.test(ua) ? 'Safari' :
+    /AppleWebKit/.test(ua) ? 'app window' : '';
+  const label = [device, browser].filter(Boolean).join(', ');
+  return label || (ua ? 'Unknown browser' : 'No browser (a script)');
 }

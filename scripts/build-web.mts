@@ -2,8 +2,9 @@
 // once (signed out) into its own index.html, so it reads before its script runs.
 //   npm run build:web
 import { build } from 'vite';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const web = fileURLToPath(new URL('../packages/web/', import.meta.url));
@@ -26,4 +27,24 @@ for (const p of PAGES) {
   writeFileSync(join(out, 'index.html'), html);
 }
 rmSync(ssr, { recursive: true, force: true });
-console.log(`web shell built: ${PAGES.length} pages in ${dist}`);
+
+// Step 16: the service worker, with the exact list of built files it may keep for offline use.
+const { serviceWorker } = (await import(pathToFileURL(join(web, 'src/sw-build.ts')).href)) as typeof import('../packages/web/src/sw-build.ts');
+const pagePaths = PAGES.map((p) => p.path);
+const files: Array<{ path: string; sha256: string }> = [];
+const walk = (d: string) => {
+  for (const n of readdirSync(d)) {
+    const f = join(d, n);
+    if (statSync(f).isDirectory()) walk(f);
+    else {
+      const rel = '/' + relative(dist, f).split(sep).join('/');
+      if (rel === '/sw.js') continue;
+      const page = rel.endsWith('/index.html') ? rel.slice(0, -'/index.html'.length) || '/' : null;
+      if (rel.endsWith('/index.html') && !pagePaths.includes(page!)) continue;
+      files.push({ path: page ?? rel, sha256: createHash('sha256').update(readFileSync(f)).digest('hex') });
+    }
+  }
+};
+walk(dist);
+writeFileSync(join(dist, 'sw.js'), serviceWorker(files, pagePaths));
+console.log(`web shell built: ${PAGES.length} pages and a service worker for ${files.length} files in ${dist}`);

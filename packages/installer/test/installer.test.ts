@@ -172,6 +172,10 @@ test('the box layout: only the installer gets Docker, it has no network, and the
   assert.ok(!mounts(cfg.services.core).some((s: string) => s.includes('docker.sock')));
   assert.equal(cfg.services.installer.network_mode, 'none');
   assert.ok(cfg.services.core.ports.every((p: { host_ip: string }) => p.host_ip === '127.0.0.1'));
+  // Step 16: with the network listener turned on (install.sh --lan), only its HTTPS port leaves the machine.
+  const lan = JSON.parse(execFileSync('docker', ['compose', '-f', deployCompose, 'config', '--format', 'json'], { encoding: 'utf8', env: { ...process.env, FRAYMUS_LAN_BIND: '0.0.0.0' } }));
+  const open = lan.services.core.ports.filter((p: { host_ip: string }) => p.host_ip !== '127.0.0.1').map((p: { target: number; published: string }) => `${p.published}->${p.target}`);
+  assert.deepEqual(open, ['8443->8443']);
   assert.ok(!mounts(cfg.services.installer).some((s: string) => s.endsWith('receipts.key.json')), 'the installer must not see the private key');
   assert.deepEqual(cfg.services.installer.cap_add, ['CHOWN']);
 });

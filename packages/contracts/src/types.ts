@@ -251,4 +251,5 @@ export interface MachineProfileFile {
   gpu?: { use?: 'auto' | 'nvidia' | 'amd' | 'none'; amdHsaOverride?: string | null };
   ollama?: { contextLength?: number; flashAttention?: boolean; kvCacheType?: 'f16' | 'q8_0' | 'q4_0'; keepAlive?: string };
   context?: { cap?: number | null; overrides?: Record<string, number>; cpuRamShare?: number };
+  lan?: { enabled?: boolean; port?: number; names?: string[]; addresses?: string[] };
 }

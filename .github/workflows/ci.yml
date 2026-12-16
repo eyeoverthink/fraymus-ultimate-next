@@ -1,5 +1,6 @@
 # Every test on every pull request and every push to main (step 15), then both images built,
 # started and described: a bill of materials and a licence report from the built images.
+# Step 16 adds the phone check (the web app over the network listener) and the desktop app's tests.
 # Actions are pinned by commit; the tag each one is is in the comment beside it.
 name: CI
 
@@ -45,6 +46,21 @@ jobs:
         run: npm run check:fresh -- --no-tests
       - name: The web shell builds
         run: npm run build:web
+      - name: A phone that trusts only the box's CA installs the web app and signs in (step 16)
+        run: npm run check:phone
+
+  desktop:
+    name: Desktop app (Tauri) tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: WebKitGTK and the other Linux libraries Tauri builds against
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: The app's address check and window guard (cargo test, from Cargo.lock)
+        run: cargo test --locked --manifest-path desktop/src-tauri/Cargo.toml
 
   images:
     name: Images, bill of materials and licence report
@@ -86,9 +102,11 @@ jobs:
           output-file: sbom-installer-image.cdx.json
           upload-artifact: false
       - run: npm ci
-      - name: Bill of materials and licence report, with both images' packages
+      - name: The desktop app's Rust crates, for the bill of materials
+        run: cargo metadata --format-version 1 --locked --manifest-path desktop/src-tauri/Cargo.toml > cargo-metadata.json
+      - name: Bill of materials and licence report, with both images' packages and the desktop app's crates
         run: |
-          npm run release:reports -- --out release \
+          npm run release:reports -- --out release --cargo-metadata cargo-metadata.json \
             --image-sbom core=sbom-core-image.cdx.json --image-sbom installer=sbom-installer-image.cdx.json
           cp sbom-core-image.cdx.json sbom-installer-image.cdx.json release/
           cat release/licences.md >> "$GITHUB_STEP_SUMMARY"

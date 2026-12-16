@@ -5,3 +5,4 @@ packages/*/test
 packages/web/dist
 packages/web/.ssr
 packages/knowledge/eval
+desktop

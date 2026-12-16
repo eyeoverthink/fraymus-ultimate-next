@@ -3,7 +3,8 @@
 #
 # Only the installer can reach Docker. It has no network at all: the core hands it signed plans
 # over a Unix socket on a shared volume, and it talks to the Docker daemon over the host's socket.
-# The core has no Docker socket, and listens on this machine only.
+# The core has no Docker socket. It listens on this machine only, and with --lan also on the local
+# network, HTTPS only, with the box's own certificate (step 16).
 
 name: fraymus-next
 
@@ -20,8 +21,17 @@ services:
       # The storage root (a host path the installer hands to Docker) is the machine profile's paths.storage:
       # deploy/install.sh writes it as ${FRAYMUS_HOME}/storage; point it at an old box's storage to reuse its files.
       FRAYMUS_GATE_PUBLIC_KEY: ${FRAYMUS_GATE_PUBLIC_KEY:-}         # your agent-exam-platform gate key; apps from your repos need its PASS
+      # Step 16: phones and laptops on the local network (deploy/install.sh --lan). Off unless lan.env or the
+      # machine profile turns it on; the addresses are this machine's, found by install.sh on each run.
+      FRAYMUS_LAN_ADDRESSES: ${FRAYMUS_LAN_ADDRESSES:-}
+    env_file:
+      - path: ${FRAYMUS_HOME:-/opt/fraymus}/config/lan.env
+        required: false
     ports:
       - "127.0.0.1:8380:8380"
+      # Step 16, HTTPS only, with the box's own certificate. On this machine only unless deploy/install.sh
+      # finds config/lan.env and sets FRAYMUS_LAN_BIND=0.0.0.0; the plain-HTTP port above never leaves it.
+      - "${FRAYMUS_LAN_BIND:-127.0.0.1}:8443:8443"
     volumes:
       - ${FRAYMUS_HOME:-/opt/fraymus}/core:/data
       - installer-socket:/run/fraymus
@@ -45,7 +55,7 @@ services:
       FRAYMUS_TRUSTED_KEY_FILE: /trust/receipts.pub
       FRAYMUS_INSTALLER_SOCKET: /run/fraymus/installer.sock
       FRAYMUS_INSTALLER_STATE: /state
-      FRAYMUS_RESERVED_PORTS: "8380"
+      FRAYMUS_RESERVED_PORTS: "8380,8443"
       FRAYMUS_INSTALLER_SOCKET_OWNER: "1000:1000"   # the core runs as node (1000) and must reach the socket
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

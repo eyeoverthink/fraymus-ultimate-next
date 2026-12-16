@@ -23,6 +23,7 @@ case "$*" in
   "compose version") echo "Docker Compose version v2.40.3" ;;
   info) echo ok ;;
   *" up -d core")
+    printf '%s|%s\n' "\${FRAYMUS_LAN_ADDRESSES-unset}" "\${FRAYMUS_LAN_BIND-unset}" >> "$FAKE_LOG.lan"
     mkdir -p "$FRAYMUS_HOME/core/keys"
     [ -f "$FRAYMUS_HOME/core/keys/receipts.pub" ] || echo "core-public-key" > "$FRAYMUS_HOME/core/keys/receipts.pub"
     [ -f "$FRAYMUS_HOME/core/core.db" ] || echo "fresh core database" > "$FRAYMUS_HOME/core/core.db" ;;
@@ -157,6 +158,37 @@ test('it refuses a system folder, a missing dump and a key path Docker turned in
     assert.equal(r.status, 1);
     assert.match(r.stderr, /is a folder/);
     assert.ok(statSync(join(s.home, 'core/keys/receipts.pub')).isDirectory(), 'left as it was');
+  } finally {
+    rmSync(s.dir, { recursive: true, force: true });
+  }
+});
+
+test('--lan turns on the network listener once, keeps it on later runs, and passes this machine\'s private addresses', () => {
+  const s = setup();
+  try {
+    const plain = s.run();
+    assert.equal(plain.status, 0, plain.stderr + plain.stdout);
+    assert.equal(existsSync(join(s.home, 'config/lan.env')), false, 'off unless asked');
+    assert.deepEqual(readFileSync(`${s.log}.lan`, 'utf8').trim().split('\n'), ['unset|unset'], 'off: no addresses, and the HTTPS port stays on this machine');
+
+    const on = s.run('--lan');
+    assert.equal(on.status, 0, on.stderr + on.stdout);
+    const env = readFileSync(join(s.home, 'config/lan.env'), 'utf8');
+    assert.match(env, /^FRAYMUS_LAN=1$/m);
+    assert.match(env, /^FRAYMUS_LAN_NAMES=[a-z0-9-]+\.local$/m);
+    assert.match(on.stdout, /https:\/\/[a-z0-9-]+\.local:8443/);
+    const before = snapshot(s.home);
+
+    // Later runs keep the file as it is (it is yours now) and find the addresses again.
+    const again = s.run();
+    assert.equal(again.status, 0, again.stderr + again.stdout);
+    assert.match(again.stdout, /Kept .*lan\.env/);
+    assert.deepEqual(snapshot(s.home), before);
+    const passed = readFileSync(`${s.log}.lan`, 'utf8').split('\n').slice(0, -1);
+    assert.equal(passed.length, 3);
+    assert.equal(passed[0], 'unset|unset');
+    for (const line of passed.slice(1)) assert.match(line, /\|0\.0\.0\.0$/, 'on: the HTTPS port is published to the network');
+    for (const v of passed.slice(1).map((l) => l.split('|')[0])) for (const ip of v.split(',').filter(Boolean)) assert.match(ip, /^(10|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\./, ip);
   } finally {
     rmSync(s.dir, { recursive: true, force: true });
   }

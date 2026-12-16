@@ -133,6 +133,10 @@ const MIGRATIONS: string[] = [
      manifest TEXT,
      note TEXT
    );`,
+  // Step 16: which device a session is on, and how it reached the box (this machine or the local network).
+  `ALTER TABLE sessions ADD COLUMN label TEXT;
+   ALTER TABLE sessions ADD COLUMN via TEXT NOT NULL DEFAULT 'local';
+   ALTER TABLE sessions ADD COLUMN last_seen INTEGER;`,
 ];
 
 export function openDb(file: string): Db {

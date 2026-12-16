@@ -6,7 +6,7 @@ import { builtinModules } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  catalogManifests, cycloneDx, imagePurl, inventory, isGplFamily, licenceReport, loadLicenceTable, npmParts,
+  cargoParts, catalogManifests, cycloneDx, imagePurl, inventory, isGplFamily, licenceReport, loadLicenceTable, npmParts,
 } from '../src/index.ts';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
@@ -100,4 +100,34 @@ test('the core and installer load only built-in modules and the packages the ima
   assert.ok(seen.size > 40, `only ${seen.size} files followed`);
   const pkgName = (s: string) => (s.startsWith('@') ? s.split('/').slice(0, 2).join('/') : s.split('/')[0]);
   assert.deepEqual(bare.filter((b) => !allowed.has(pkgName(b.split(' ')[0]))), []);
+});
+
+test('step 16: the desktop app\'s Rust crates are in the bill of materials, and a licence with a permissive choice does not bind', () => {
+  const meta = JSON.stringify({
+    workspace_members: ['path+file:///x/desktop/src-tauri#fraymus-desktop@0.1.0'],
+    packages: [
+      { id: 'path+file:///x/desktop/src-tauri#fraymus-desktop@0.1.0', name: 'fraymus-desktop', version: '0.1.0', license: 'Apache-2.0' },
+      { id: 'registry+https://github.com/rust-lang/crates.io-index#tauri@2.9.0', name: 'tauri', version: '2.9.0', license: 'Apache-2.0 OR MIT', repository: 'https://github.com/tauri-apps/tauri' },
+      { id: 'registry+https://github.com/rust-lang/crates.io-index#old@1.0.0', name: 'old', version: '1.0.0', license: 'MIT/Apache-2.0' },
+      { id: 'registry+https://github.com/rust-lang/crates.io-index#r-efi@5.3.0', name: 'r-efi', version: '5.3.0', license: 'MIT OR Apache-2.0 OR LGPL-2.1-or-later' },
+      { id: 'registry+https://github.com/rust-lang/crates.io-index#cssparser@0.38.0', name: 'cssparser', version: '0.38.0', license: 'MPL-2.0' },
+      { id: 'registry+https://github.com/rust-lang/crates.io-index#unused@1.0.0', name: 'unused', version: '1.0.0', license: 'GPL-3.0-only' },
+    ],
+    resolve: { nodes: ['fraymus-desktop@0.1.0', 'tauri@2.9.0', 'old@1.0.0', 'r-efi@5.3.0', 'cssparser@0.38.0'].map((n) => ({ id: `${n.startsWith('fraymus') ? 'path+file:///x/desktop/src-tauri' : 'registry+https://github.com/rust-lang/crates.io-index'}#${n}` })) },
+  });
+  const parts = cargoParts(meta);
+  assert.deepEqual(parts.map((p) => p.name), ['cssparser', 'old', 'r-efi', 'tauri'], 'the app itself and crates not in the build are left out');
+  assert.equal(parts.find((p) => p.name === 'old')!.spdx, 'MIT OR Apache-2.0');
+  assert.equal(parts.find((p) => p.name === 'tauri')!.purl, 'pkg:cargo/tauri@2.9.0');
+  assert.equal(isGplFamily('MIT OR Apache-2.0 OR LGPL-2.1-or-later'), false);
+  assert.equal(isGplFamily('LGPL-2.1-or-later OR GPL-2.0-or-later'), true);
+  const report = licenceReport(parts, { version: meta.length ? '0.0.0-test' : '', repo, checked: '2026-12-16' });
+  assert.match(report, /## Rust crates built into the desktop app \(desktop\/src-tauri\) \(4\)/);
+  assert.match(report, /## Other copyleft or source-available terms[\s\S]*\| cssparser \| 0\.38\.0 \| MPL-2\.0/);
+  assert.doesNotMatch(report.split('## Other copyleft')[0], /r-efi/);
+  // The real lockfile: every crate the desktop app builds is pinned with a checksum.
+  const lock = readFileSync(join(repo, 'desktop/src-tauri/Cargo.lock'), 'utf8');
+  const crates = lock.split('[[package]]').slice(1);
+  assert.ok(crates.length > 100);
+  for (const c of crates) if (/source = "registry/.test(c)) assert.match(c, /checksum = "[0-9a-f]{64}"/, c.slice(0, 80));
 });

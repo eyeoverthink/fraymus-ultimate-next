@@ -39,12 +39,12 @@ const go = (path: string) => history.replaceState(null, '', path);
 describe('signed out', () => {
   it('every page still says what it is, and asks you to sign in', async () => {
     fakeCore(base, { signedIn: false });
-    for (const [path, title] of [['/', 'Home'], ['/apps', 'Apps'], ['/library', 'Library'], ['/maps', 'Maps'], ['/chat', 'Chat'], ['/approvals', 'Approvals'], ['/workspace', 'Workspace']]) {
+    for (const [path, title] of [['/', 'Home'], ['/apps', 'Apps'], ['/library', 'Library'], ['/maps', 'Maps'], ['/chat', 'Chat'], ['/approvals', 'Approvals'], ['/workspace', 'Workspace'], ['/devices', 'Devices']]) {
       go(path);
       const { unmount } = render(<App />);
       expect(screen.getByRole('heading', { level: 1, name: title })).toBeTruthy();
       expect(await screen.findByRole('form', { name: 'Sign in' })).toBeTruthy();
-      expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/', '/', '/apps', '/library', '/maps', '/chat', '/approvals', '/workspace']);
+      expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/', '/', '/apps', '/library', '/maps', '/chat', '/approvals', '/workspace', '/devices']);
       unmount();
     }
   });
@@ -154,5 +154,63 @@ describe('signed in', () => {
     const sent = calls.find((c) => c.path === '/v1/chat/completions')!.body;
     expect(sent.model).toBe('fraymus-local');
     expect(sent.messages[0]).toEqual({ role: 'system', content: 'Context: boil water.' });
+  });
+});
+
+describe('step 16: phone and desktop', () => {
+  it('offline, the installed app opens and says it cannot reach the box, with a way to try again', async () => {
+    const { setFetch } = await import('../src/api.ts');
+    let up = false;
+    setFetch((async (input: RequestInfo | URL) => {
+      if (!up) throw new TypeError('Failed to fetch');
+      const path = String(input);
+      return new Response(JSON.stringify(path === '/api/me' ? { error: 'Sign in first.' } : { needsSetup: false }), { status: path === '/api/me' ? 401 : 200 });
+    }) as typeof fetch);
+    go('/chat');
+    const { unmount } = render(<App />);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Can't reach the box/);
+    up = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('form', { name: 'Sign in' })).toBeTruthy();
+    unmount();
+  });
+
+  it('Devices shows where phones reach the box, the CA fingerprint to check, and signs a phone out', async () => {
+    let sessions = [
+      { id: 'aaaaaaaaaaaaaaaa', user: 'vaughn', device: 'Mac, Safari', via: 'local', signedInAt: '2026-12-16T18:00:00Z', lastSeenAt: null, expiresAt: '2026-12-17T06:00:00Z', current: true },
+      { id: 'bbbbbbbbbbbbbbbb', user: 'vaughn', device: 'iPhone, Safari', via: 'lan', signedInAt: '2026-12-16T18:05:00Z', lastSeenAt: '2026-12-16T18:06:00Z', expiresAt: '2026-12-17T06:05:00Z', current: false },
+    ];
+    const fp = 'AB:CD:' + '00:'.repeat(29) + 'EF';
+    const { calls } = fakeCore({
+      ...base,
+      'GET /api/lan': { enabled: true, port: 8443, urls: ['https://box.local:8443', 'https://192.168.1.20:8443'], caFingerprint: fp, caNames: ['box.local'], names: ['box.local'], addresses: ['192.168.1.20'], certificateValidTo: '2028-01-17T00:00:00Z', warnings: [], caDownload: '/fraymus-ca.crt' },
+      'GET /api/sessions': () => ({ sessions }),
+      'DELETE /api/sessions/:id': (_b: unknown, path: string) => {
+        sessions = sessions.filter((x) => !path.endsWith(x.id));
+        return { ok: true, current: false };
+      },
+    });
+    go('/devices');
+    const { unmount } = render(<App />);
+    expect((await screen.findByTestId('fingerprint')).textContent).toBe(fp);
+    const lan = screen.getByTestId('lan');
+    expect(within(lan).getByText('https://box.local:8443')).toBeTruthy();
+    expect(within(lan).getByRole('link', { name: "the box's certificate" }).getAttribute('href')).toBe('/fraymus-ca.crt');
+    const phone = await screen.findByTestId('session-bbbbbbbbbbbbbbbb');
+    expect(phone.textContent).toMatch(/iPhone, Safari.*over the network/);
+    await userEvent.click(within(phone).getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(screen.queryByTestId('session-bbbbbbbbbbbbbbbb')).toBeNull());
+    const del = calls.find((c) => c.method === 'DELETE');
+    expect(del?.path).toBe('/api/sessions/bbbbbbbbbbbbbbbb');
+    expect(del?.headers['x-csrf-token']).toBe('csrf-1');
+    unmount();
+  });
+
+  it('Devices explains how to turn the network on when it is off', async () => {
+    fakeCore({ ...base, 'GET /api/lan': { enabled: false, port: 8443 }, 'GET /api/sessions': { sessions: [] } });
+    go('/devices');
+    const { unmount } = render(<App />);
+    await waitFor(() => expect(screen.getByTestId('lan').textContent).toMatch(/install\.sh --lan/));
+    unmount();
   });
 });

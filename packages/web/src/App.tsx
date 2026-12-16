@@ -1,8 +1,8 @@
 // The box's web shell (step 11): the AI creation studio's shell (top bar, panels, its dark look)
 // with the Scott OS workspace inside it. Pages: Home, Apps, Library, Maps, Chat, Approvals and the
-// Workspace. Signed out, every page still shows what it is and asks you to sign in.
+// Workspace, and Devices (step 16). Signed out, every page still shows what it is and asks you to sign in.
 import { useEffect, useState } from 'react';
-import { api, setCsrf, type Me } from './api.ts';
+import { api, ApiError, setCsrf, type Me } from './api.ts';
 import { PAGES, usePath, type PagePath } from './router.ts';
 import { SignIn } from './pages/SignIn.tsx';
 import { Home } from './pages/Home.tsx';
@@ -12,6 +12,8 @@ import { Maps } from './pages/Maps.tsx';
 import { Chat } from './pages/Chat.tsx';
 import { Approvals } from './pages/Approvals.tsx';
 import { Workspace } from './pages/Workspace.tsx';
+import { Devices } from './pages/Devices.tsx';
+import { InstallButton } from './install.tsx';
 import { Page } from './ui.tsx';
 
 const LEADS: Record<PagePath, string> = {
@@ -22,15 +24,22 @@ const LEADS: Record<PagePath, string> = {
   '/chat': "Talk to a model through the box's gateway.",
   '/approvals': 'Agent actions that wait for you, with their signed receipts.',
   '/workspace': 'Scott OS: intent, review cards and a signed proof timeline.',
+  '/devices': 'Use the box from your phone or laptop on this network, and sign devices out.',
 };
 
-type Who = { state: 'unknown' } | { state: 'out'; needsSetup: boolean } | { state: 'in'; me: Me };
+type Who = { state: 'unknown' } | { state: 'offline'; message: string } | { state: 'out'; needsSetup: boolean } | { state: 'in'; me: Me };
 
 export function App({ initialPath }: { initialPath?: string }) {
   const [path, go] = usePath(initialPath);
   // Signed-out until the core says otherwise, so the first paint matches the page the server sent.
   const [who, setWho] = useState<Who>({ state: 'out', needsSetup: false });
 
+  const [attempt, setAttempt] = useState(0);
+  // Step 16: the same pages open on a phone over the network; say where the box is from there.
+  const [where, setWhere] = useState('this machine');
+  useEffect(() => {
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) setWhere('your box');
+  }, []);
   useEffect(() => {
     let live = true;
     (async () => {
@@ -38,7 +47,11 @@ export function App({ initialPath }: { initialPath?: string }) {
         const me = await api<Me>('GET', '/api/me');
         setCsrf(me.csrf);
         if (live) setWho({ state: 'in', me });
-      } catch {
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 0) {
+          if (live) setWho({ state: 'offline', message: e.message });
+          return;
+        }
         const setup = await api<{ needsSetup: boolean }>('GET', '/api/setup').catch(() => ({ needsSetup: false }));
         if (live) setWho({ state: 'out', needsSetup: setup.needsSetup === true });
       }
@@ -46,7 +59,7 @@ export function App({ initialPath }: { initialPath?: string }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
 
   async function signOut() {
     await api('POST', '/api/logout', {}).catch(() => null);
@@ -56,7 +69,14 @@ export function App({ initialPath }: { initialPath?: string }) {
 
   const label = PAGES.find((p) => p.path === path)!.label;
   let body;
-  if (who.state !== 'in') {
+  if (who.state === 'offline') {
+    body = (
+      <Page title={label} lead={LEADS[path]}>
+        <p className="err" role="alert">{who.message}</p>
+        <button onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+      </Page>
+    );
+  } else if (who.state !== 'in') {
     body = (
       <Page title={label} lead={LEADS[path]}>
         <SignIn needsSetup={who.state === 'out' && who.needsSetup} onSignedIn={(me) => setWho({ state: 'in', me })} />
@@ -76,6 +96,7 @@ export function App({ initialPath }: { initialPath?: string }) {
       path === '/maps' ? <Maps /> :
       path === '/chat' ? <Chat /> :
       path === '/approvals' ? <Approvals /> :
+      path === '/devices' ? <Devices onSignedOutHere={() => (setCsrf(null), setWho({ state: 'out', needsSetup: false }))} /> :
       <Workspace />;
   }
 
@@ -83,7 +104,7 @@ export function App({ initialPath }: { initialPath?: string }) {
     <div className="app">
       <header className="topbar">
         <a className="brand" href="/" onClick={(e) => (e.preventDefault(), go('/'))}>
-          <span className="logo" aria-hidden="true">◆</span> Fraymus <span className="badge">this machine</span>
+          <span className="logo" aria-hidden="true">◆</span> Fraymus <span className="badge">{where}</span>
         </a>
         <nav aria-label="Pages">
           <ul className="nav">
@@ -97,6 +118,7 @@ export function App({ initialPath }: { initialPath?: string }) {
           </ul>
         </nav>
         <div className="actions">
+          <InstallButton />
           {who.state === 'in' ? (
             <>
               <span className="muted">{who.me.name}</span>

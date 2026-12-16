@@ -273,3 +273,27 @@ Passing: both jobs are green; the run's summary page shows the licence report wi
 section; the run's files include `sbom.cdx.json`, `sbom-core-image.cdx.json`, `sbom-installer-image.cdx.json`
 and `licences.md`. For a release, push a tag (`git tag v0.6.0 && git push origin v0.6.0`): the release
 page then carries the same files and the two images appear under the repo's Packages.
+
+## Step 16: phone and desktop
+
+On the box (the machine, not a VM without a network bridge):
+
+```bash
+sudo deploy/install.sh --lan
+```
+
+Open http://127.0.0.1:8380/devices on the box and note the address and the fingerprint.
+
+On your iPhone or Android phone, on the same Wi-Fi:
+
+1. Open `https://<address>/fraymus-ca.crt` (the browser warns once: the phone doesn't trust the box yet). Install it as the Devices page says, after checking that its fingerprint matches the one on the box's screen.
+2. Open `https://<address>/` again: no warning now. Sign in.
+3. iPhone: Share › Add to Home Screen. Android: menu › Install app.
+4. Open Fraymus from the home screen. Turn Wi-Fi off and open it again: it opens and says it can't reach the box.
+
+Passing: the app installs, opens full screen with its icon, reaches the box after signing in, and the
+Devices page on the box lists the phone ("iPhone, Safari" or "Android, Chrome", over the network). Sign
+it out there: the phone is asked to sign in again.
+
+Desktop: download the build for your system from the release (or build it, `desktop/README.md`), install
+the box's certificate on the computer as the Devices page says, open Fraymus and type the box's address.

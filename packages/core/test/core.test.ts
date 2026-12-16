@@ -8,7 +8,8 @@ import { verifyLog } from '../../receipts/src/index.ts';
 import { validate } from '../../contracts/src/index.ts';
 
 const PASSWORD = 'correct horse battery staple';
-const PUBLIC = ['GET /api/health', 'GET /api/setup', 'POST /api/setup', 'POST /api/login'];
+// GET /fraymus-ca.crt (step 16) is the box's CA certificate, public by nature; 404 while the network listener is off.
+const PUBLIC = ['GET /api/health', 'GET /api/setup', 'POST /api/setup', 'POST /api/login', 'GET /fraymus-ca.crt'];
 
 let dir: string;
 let core: Core;

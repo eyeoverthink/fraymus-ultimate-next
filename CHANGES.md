@@ -75,3 +75,5 @@ Apache-2.0 section 4(b): files carried over from those projects, and what change
 `packages/web/src/styles.css` starts from ai-creation-studio's `src/styles.css` (its colours, top bar, panels and segmented control), a Fraymus project by the same owner, not NOMAD code. `deploy/user-agent/box.scenarios.json` is written for fraymus-user-agent (`eyeoverthink/fraymus-user-agent`, same owner), whose scenario format it follows; nothing of it is copied here.
 
 `catalog/licences.json` records, for each catalog app, the address and sha256 of its project's own licence file as read on 2026-12-16; no licence text is copied into this repo.
+
+Step 16 (`packages/lan`, `packages/core/src/lan.ts`, the Devices page, the web app's manifest, icons and service worker, and `desktop/`) is written for this project; nothing in it is carried over from Fraymus Ultimate or Project NOMAD. The desktop app builds on Tauri (MIT or Apache-2.0), fetched by Cargo and listed in the release's bill of materials.

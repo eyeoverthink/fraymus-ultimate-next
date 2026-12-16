@@ -8,6 +8,7 @@ export const PAGES = [
   { path: '/chat', label: 'Chat' },
   { path: '/approvals', label: 'Approvals' },
   { path: '/workspace', label: 'Workspace' },
+  { path: '/devices', label: 'Devices' },
 ] as const;
 export type PagePath = (typeof PAGES)[number]['path'];
 

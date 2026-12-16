@@ -8,3 +8,7 @@ packages/web/.ssr/
 __pycache__/
 *.pyc
 /release/
+
+# Step 16: the desktop app (Rust build output and generated schemas)
+desktop/src-tauri/target/
+desktop/src-tauri/gen/

@@ -225,6 +225,20 @@ Checked here: the dump in `packages/migrate/test/fixtures` is real. I ran the or
 
 Checked here: 658 tests pass (2 skipped), including one that follows every import the core makes at run time and allows only Node's own modules and the packages that ship in the image (this found ajv listed as a build-only package, which `npm ci --omit=dev` would have left out). Both images build from the Dockerfile on this Linux workspace; the core image starts and answers `/api/health`, and the installer image has Docker 28.5.2 and Compose 2.40.3. The licence report lists 12 GPL or AGPL parts: the media renderer's host tools FFmpeg and espeak-ng, Calibre-Web and its image, IT-Tools, Jellyfin, kiwix-serve, Meshtastic Web, ComfyUI, the code-server image, and Homebox and Vaultwarden (AGPL). Browserless is SSPL and Bergamot MPL-2.0; those are listed with their terms too. None of these is linked into the box's own code; each runs as its own program. Not checked here: CI on GitHub itself, which can only run once this code is in its repo.
 
+## Step 16: phone and desktop
+
+| Path | What it is |
+| --- | --- |
+| `packages/lan/` | The box's own certificate authority and HTTPS certificate (ECDSA P-256), written by the box itself (Node reads certificates but cannot make them). The CA is fenced in with name constraints: it can vouch for the box's names and private network addresses only, so even if its key were copied it could not pass for a bank or any other site on your phone. The server certificate meets Apple's and Chrome's rules (names in subjectAltName, serverAuth, at most 397 days) and is made again when the box's address changes; the CA stays, so phones keep working |
+| `packages/core/src/lan.ts` | A second listener for phones and laptops on the local network: HTTPS only, answering only the names and addresses in its certificate. Same sign-in, CSRF token and Host check; the owner account can still only be made on the box. `GET /fraymus-ca.crt` (the CA to install), `GET /api/lan` (addresses and the CA's fingerprint), `GET /api/sessions` and `DELETE /api/sessions/:id` (signed-in devices) |
+| `deploy/install.sh --lan` | Turns it on: writes `config/lan.env` once (name `<this machine>.local`), finds this machine's private addresses on every run, and publishes port 8443 to the network. Plain HTTP on 8380 stays on this machine; without `--lan` (or `lan.env`) 8443 does too |
+| Devices page | Where to open the box from a phone, the CA's fingerprint to check before installing it, install steps for iPhone, Android, Mac and Windows, and every signed-in device with Sign out |
+| The web app | Installable: manifest, icons (`scripts/make-icons.py`), and a service worker that keeps the built shell so the app opens offline and says it can't reach the box. It never keeps anything under `/api/` or `/v1/`, so nothing you see after signing in is stored on the phone |
+| `desktop/` | The Tauri app for Linux, Windows and macOS (and, built on your Mac, Android and iOS): one window that opens only your box, see `desktop/README.md`. Release builds for the three desktop systems come from CI, unsigned |
+| `scripts/check-phone.mts` | `npm run check:phone`: a stand-in phone that trusts only the box's CA reaches it by name over HTTPS, checks everything Chrome and Safari need to install the app, signs in and finds itself on the Devices page |
+
+Checked here: 668 tests pass (2 skipped), plus 17 web shell tests and 3 desktop app tests; the phone check passes 14 of 14. A certificate the CA signs for another site or a public address is refused in a real TLS handshake, and a phone without the CA cannot connect. The core image, read-only and with no capabilities as in the box, made its CA and answered on its network port, and left out a public address it was given. The desktop app was built here (a 1.9 MB Linux package) and run on a virtual screen: it refused an http address, opened the box over HTTPS with the CA installed in the system, signed in, and showed the Devices page with itself listed (screenshots in the shared folder). Not checked here: a real phone and the Android and iOS builds (`deploy/LIVE-CHECK.md`, step 16).
+
 ## Run it
 
 Needs Node 22.18 or newer (TypeScript runs directly, no build step).
@@ -239,6 +253,8 @@ npm run machine -- init /etc/fraymus/machine.json   # this machine's profile (pa
 npm start                              # the core on http://127.0.0.1:8380 (data in ./data, or the profile's paths.data with FRAYMUS_MACHINE)
 npm run check:fresh                    # step 13: a fresh Linux install, checked for machine-specific paths
 npm run release:reports                # step 15: bill of materials and licence report into ./release
+sudo deploy/install.sh --lan           # step 16: also answer phones and laptops on this network (HTTPS, port 8443)
+npm run check:phone                    # step 16: a stand-in phone installs the web app and signs in over the network
 npm run import:nomad -- /path/to/fraymus-ultimate   # re-import the catalog from a checkout
 npm run eval:retrieval                 # step 8 against the saved baselines (needs Ollama with nomic-embed-text:v1.5)
 FRAYMUS_ULTIMATE_DIR=/path/to/fraymus-ultimate npm test   # also test against a live checkout

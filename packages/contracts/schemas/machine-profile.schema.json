@@ -81,6 +81,29 @@
           "maximum": 0.9
         }
       }
+    },
+    "lan": {
+      "description": "The box on the local network (step 16): a second, HTTPS-only listener for phones and laptops, with a certificate from the box's own certificate authority. Off unless enabled.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean", "description": "Listen on the local network. Default false." },
+        "port": { "type": "integer", "minimum": 1024, "maximum": 65535, "description": "The HTTPS port. Default 8443." },
+        "names": {
+          "description": "Names devices use for the box, e.g. [\"box.local\"]. The certificate authority is made for these names when it is first made.",
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": { "type": "string", "maxLength": 253, "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$" }
+        },
+        "addresses": {
+          "description": "The box's private network addresses, e.g. [\"192.168.1.20\"]. deploy/install.sh --lan fills this in; outside a container the core also finds them itself.",
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": { "type": "string", "maxLength": 45, "pattern": "^[0-9a-fA-F:.]+$" }
+        }
+      }
     }
   }
 }

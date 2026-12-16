@@ -28,7 +28,7 @@ export function SignIn({ needsSetup, onSignedIn }: { needsSetup: boolean; onSign
     <form className="signin widget" onSubmit={submit} aria-label={needsSetup ? 'Make the owner account' : 'Sign in'}>
       <h2 className="widget-title">{needsSetup ? 'Make the owner account' : 'Sign in to your box'}</h2>
       <p className="muted">
-        {needsSetup ? 'No one owns this box yet. This works only from the machine it runs on.' : 'Everything here is on this machine. Sign in to see it.'}
+        {needsSetup ? 'No one owns this box yet. This works only from the machine it runs on.' : 'Everything here stays on your box. Sign in to see it.'}
       </p>
       <label className="field">
         Name

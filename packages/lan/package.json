@@ -1,0 +1,9 @@
+{
+  "name": "@fraymus/lan",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Step 16: the box's own certificate authority and HTTPS certificate, so a phone or laptop on the local network reaches the box over HTTPS.",
+  "exports": { ".": "./src/index.ts" }
+}

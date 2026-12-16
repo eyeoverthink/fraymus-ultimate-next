@@ -1,6 +1,7 @@
 # A release: push a tag such as v0.6.0. The images are built, pushed to GitHub's container registry
 # next to this repo, described (bill of materials per image and for the whole box) and their licence
 # report written; all of it is attached to the GitHub release. The tests run first (ci.yml).
+# Step 16: the desktop app is built for Linux, Windows and macOS and attached to the same release.
 name: Release
 
 on:
@@ -51,9 +52,11 @@ jobs:
           output-file: sbom-installer-image.cdx.json
           upload-artifact: false
       - run: npm ci
+      - name: The desktop app's Rust crates, for the bill of materials
+        run: cargo metadata --format-version 1 --locked --manifest-path desktop/src-tauri/Cargo.toml > cargo-metadata.json
       - name: Bill of materials and licence report
         run: |
-          npm run release:reports -- --out release \
+          npm run release:reports -- --out release --cargo-metadata cargo-metadata.json \
             --image-sbom core=sbom-core-image.cdx.json --image-sbom installer=sbom-installer-image.cdx.json
           cp sbom-core-image.cdx.json sbom-installer-image.cdx.json release/
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
@@ -65,3 +68,42 @@ jobs:
             release/licences.md
             release/licences.json
           body_path: release/licences.md
+
+  desktop:
+    # The desktop app for Linux, Windows and macOS, attached to the same release. Not signed: a signed
+    # build needs your Apple and Windows signing certificates as repository secrets (see desktop/README.md).
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            args: ''
+          - os: windows-2025
+            args: ''
+          - os: macos-15
+            args: '--target universal-apple-darwin'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.x'
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: Both Mac architectures
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: desktop/src-tauri
+          tauriScript: npx --yes @tauri-apps/cli@2.13.1
+          tagName: ${{ github.ref_name }}
+          releaseName: ${{ github.ref_name }}
+          args: ${{ matrix.args }}

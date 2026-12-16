@@ -1,7 +1,8 @@
 // Writes a release's bill of materials and licence report:
-//   npm run release:reports -- [--out release] [--image-sbom core=sbom-core.cdx.json ...] [--verify-licence-files]
+//   npm run release:reports -- [--out release] [--image-sbom core=sbom-core.cdx.json ...] [--cargo-metadata desktop.json] [--verify-licence-files]
 // --image-sbom adds the packages of a built image (CycloneDX, as syft writes it), so the base images'
 // own packages (BusyBox and the rest) are in the report too; CI passes the SBOMs of both images.
+// --cargo-metadata adds the desktop app's Rust crates (cargo metadata --format-version 1 --locked, in desktop/src-tauri).
 // --verify-licence-files fetches each catalog app's licence file again and fails when one changed.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
@@ -36,7 +37,8 @@ if (args.includes('--verify-licence-files')) {
 }
 
 const version = repoVersion(repo);
-const parts = inventory(repo, sboms);
+const cargo = args.includes('--cargo-metadata') ? readFileSync(args[args.indexOf('--cargo-metadata') + 1], 'utf8') : undefined;
+const parts = inventory(repo, sboms, cargo);
 mkdirSync(out, { recursive: true });
 const bom = cycloneDx(parts, { version, serial: `urn:uuid:${randomUUID()}`, timestamp: new Date().toISOString() });
 writeFileSync(join(out, 'sbom.cdx.json'), JSON.stringify(bom, null, 2) + '\n');

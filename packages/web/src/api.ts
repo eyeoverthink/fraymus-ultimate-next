@@ -11,6 +11,8 @@ export class ApiError extends Error {
   }
 }
 
+export const OFFLINE = "Can't reach the box. Check that this device is on the same network as the box, and that the box is on.";
+
 let csrf: string | null = null;
 export const setCsrf = (token: string | null) => {
   csrf = token;
@@ -27,7 +29,13 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (method !== 'GET' && csrf) headers['x-csrf-token'] = csrf;
-  const res = await doFetch(path, { method, headers, credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
+  let res: Response;
+  try {
+    res = await doFetch(path, { method, headers, credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch {
+    // No answer at all: the device is offline or on another network (step 16: the installed app opens anyway).
+    throw new ApiError(0, OFFLINE);
+  }
   const text = await res.text();
   let data: any = null;
   try {

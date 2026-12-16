@@ -37,7 +37,7 @@ export function cycloneDx(parts: Part[], meta: { version: string; serial: string
   };
 }
 
-const ORDER: Part['where'][] = ['core image', 'web shell bundle', 'base image', 'in the repo', 'catalog app', 'host tool', 'build and test only'];
+const ORDER: Part['where'][] = ['core image', 'web shell bundle', 'desktop app', 'base image', 'in the repo', 'catalog app', 'host tool', 'build and test only'];
 const HEAD: Record<Part['where'], string> = {
   'core image': 'npm packages in the core and installer images',
   'web shell bundle': 'npm packages bundled into the web shell',
@@ -46,6 +46,7 @@ const HEAD: Record<Part['where'], string> = {
   'catalog app': 'Apps the catalog installs (separate containers, run unmodified)',
   'host tool': 'Programs the media app calls on its machine',
   'build and test only': 'npm packages used only to build and test (not shipped)',
+  'desktop app': 'Rust crates built into the desktop app (desktop/src-tauri)',
 };
 
 const row = (p: Part) => `| ${p.name.replace(/\|/g, '\\|')} | ${p.version ?? ''} | ${p.spdx} | ${(p.note ?? (p.source ?? '')).replace(/\|/g, '\\|')} |`;

@@ -6,7 +6,10 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-export const PAGE_PATHS = ['/', '/apps', '/library', '/maps', '/chat', '/approvals', '/workspace'];
+export const PAGE_PATHS = ['/', '/apps', '/library', '/maps', '/chat', '/approvals', '/workspace', '/devices'];
+
+/** The service worker fetches the shell, so its own policy must allow this origin (a worker takes its CSP from its script's response). */
+export const WORKER_CSP = "default-src 'self'; frame-ancestors 'none'";
 
 export const WEB_CSP = [
   "default-src 'self'",
@@ -60,6 +63,7 @@ export function webHandler(dir: string) {
       const type = TYPES[extname(file)] ?? 'application/octet-stream';
       const body = readFileSync(file);
       const hashed = file.includes(`${sep}assets${sep}`);
+      // The worker and the manifest are checked for updates on every visit.
       res.writeHead(200, {
         'content-type': type,
         'content-length': String(body.length),
@@ -68,7 +72,7 @@ export function webHandler(dir: string) {
         'x-frame-options': 'DENY',
         'referrer-policy': 'no-referrer',
         'cross-origin-opener-policy': 'same-origin',
-        'content-security-policy': type.startsWith('text/html') ? WEB_CSP : "default-src 'none'; frame-ancestors 'none'",
+        'content-security-policy': type.startsWith('text/html') ? WEB_CSP : file === join(root, 'sw.js') ? WORKER_CSP : "default-src 'none'; frame-ancestors 'none'",
       });
       res.end(req.method === 'HEAD' ? undefined : body);
       return true;

@@ -4,6 +4,7 @@
 #   sudo deploy/install.sh                       # install, or re-run to update; never deletes data
 #   sudo deploy/install.sh --import nomad.sql    # also bring over an old Fraymus Ultimate box
 #   sudo deploy/install.sh --home /srv/fraymus   # keep everything under another folder
+#   sudo deploy/install.sh --lan                 # also reach it from phones and laptops on this network (HTTPS)
 #
 # What the original's install_nomad.sh did differently, and why this one does not:
 #   - It deleted the MySQL folder on a re-run. This script deletes nothing, ever: it only makes
@@ -26,13 +27,15 @@ FRAYMUS_HOME="${FRAYMUS_HOME:-/opt/fraymus}"
 IMPORT=""
 OLD_STORAGE=""
 START=1
+LAN=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --home) FRAYMUS_HOME="$2"; shift 2 ;;
     --import) IMPORT="$2"; shift 2 ;;
     --old-storage) OLD_STORAGE="$2"; shift 2 ;;
     --no-start) START=0; shift ;;
-    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
+    --lan) LAN=1; shift ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -102,6 +105,36 @@ else
   say "Kept your machine profile $PROFILE."
 fi
 
+# ── The local network (step 16): written once with --lan, then yours ─────────────────────────
+LAN_ENV="$FRAYMUS_HOME/config/lan.env"
+if [ "$LAN" = 1 ] && [ ! -e "$LAN_ENV" ]; then
+  NAME="$(hostname -s 2>/dev/null || hostname)"
+  NAME="$(printf '%s' "$NAME" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9-' '-' | sed 's/^-*//; s/-*$//' | cut -c1-40)"
+  [ -n "$NAME" ] || NAME="fraymus"
+  printf '# The box on the local network (deploy/install.sh --lan). Delete this file to turn it off.\nFRAYMUS_LAN=1\nFRAYMUS_LAN_NAMES=%s.local\n' "$NAME" > "$LAN_ENV.new"
+  mv "$LAN_ENV.new" "$LAN_ENV"
+  chmod 0644 "$LAN_ENV"
+  say "Wrote $LAN_ENV: the box answers phones and laptops on this network as https://$NAME.local:8443."
+elif [ -e "$LAN_ENV" ]; then
+  say "Kept $LAN_ENV (the box answers on the local network)."
+fi
+if [ -e "$LAN_ENV" ]; then
+  # This machine's private addresses, found again on every run (a router can hand out a new one).
+  ADDRS=""
+  # Interfaces Docker and virtual machines make are not the network devices are on.
+  CANDIDATES="$(ip -o -4 addr show scope global 2>/dev/null | awk '$2 !~ /^(docker|br-|veth|virbr|cni|flannel|lxc)/ { split($4, a, "/"); print a[1] }')"
+  [ -n "$CANDIDATES" ] || CANDIDATES="$(hostname -I 2>/dev/null || true)"
+  for ip in $CANDIDATES; do
+    case "$ip" in
+      10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*|100.6[4-9].*|100.[7-9][0-9].*|100.1[01][0-9].*|100.12[0-7].*)
+        ADDRS="${ADDRS:+$ADDRS,}$ip" ;;
+    esac
+  done
+  export FRAYMUS_LAN_ADDRESSES="$ADDRS"
+  export FRAYMUS_LAN_BIND=0.0.0.0   # publish the HTTPS port to the network; 8380 stays on this machine
+  say "Addresses for the box's certificate: ${ADDRS:-none found; devices use its name}."
+fi
+
 # ── Build (pinned), import, start ──────────────────────────────────────────────────────────────
 say "Building the images (pinned base images and packages)..."
 compose build
@@ -137,3 +170,6 @@ compose up -d installer
 
 printf '%s installed %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git -C "$REPO_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)" >> "$FRAYMUS_HOME/install.log"
 say "Running. Open http://127.0.0.1:8380 on this machine to make the owner account."
+if [ -e "$LAN_ENV" ]; then
+  say "Phones and laptops: open Devices on this machine for the box's network address and the certificate to install."
+fi

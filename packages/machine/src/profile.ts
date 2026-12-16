@@ -20,6 +20,8 @@ export interface MachineProfile {
   gpu: { use: 'auto' | 'nvidia' | 'amd' | 'none'; amdHsaOverride: string | null };
   ollama: { contextLength: number; flashAttention: boolean; kvCacheType: 'f16' | 'q8_0' | 'q4_0'; keepAlive: string };
   context: { cap: number | null; overrides: Record<string, number>; cpuRamShare: number };
+  /** Step 16: the HTTPS listener for phones and laptops on the local network. */
+  lan: { enabled: boolean; port: number; names: string[]; addresses: string[] };
 }
 
 /** The defaults: the original's constants, and Linux paths that exist on a fresh machine. */
@@ -30,6 +32,7 @@ export const DEFAULT_PROFILE: MachineProfile = {
   gpu: { use: 'auto', amdHsaOverride: null },
   ollama: { contextLength: 8192, flashAttention: true, kvCacheType: 'q8_0', keepAlive: '15m' },
   context: { cap: null, overrides: {}, cpuRamShare: 0.5 },
+  lan: { enabled: false, port: 8443, names: [], addresses: [] },
 };
 
 /** A profile file's values over the defaults. The file is checked against fraymus-machine/1 first. */
@@ -44,6 +47,7 @@ export function profileFrom(file: unknown, label = 'machine profile'): MachinePr
     gpu: { ...d.gpu, ...f.gpu },
     ollama: { ...d.ollama, ...(f.ollama as Partial<MachineProfile['ollama']>) },
     context: { ...d.context, ...f.context, overrides: { ...(f.context?.overrides ?? {}) } },
+    lan: { ...d.lan, ...f.lan, names: [...(f.lan?.names ?? [])], addresses: [...(f.lan?.addresses ?? [])] },
   };
 }
 

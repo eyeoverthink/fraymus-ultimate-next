@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fraymus: connect to your box</title>
+    <link rel="stylesheet" href="connect.css" />
+  </head>
+  <body>
+    <main>
+      <h1><span aria-hidden="true" class="logo">◆</span> Fraymus</h1>
+      <p>This app opens your Fraymus box. Type the address shown on the box's <strong>Devices</strong> page.</p>
+      <form id="connect" aria-label="Connect to your box">
+        <label for="url">Box address</label>
+        <input id="url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://box.local:8443" required />
+        <div class="row">
+          <button type="submit" class="primary">Open</button>
+          <button type="button" id="forget" hidden>Forget this box</button>
+        </div>
+        <p id="error" class="err" role="alert"></p>
+      </form>
+      <details>
+        <summary>The box's certificate</summary>
+        <p>
+          The box uses its own certificate authority. Install it on this device once, as the Devices page explains, after checking that its
+          fingerprint matches the one on the box's screen. Until then, the box's page will not open here.
+        </p>
+      </details>
+    </main>
+    <script src="connect.js"></script>
+  </body>
+</html>

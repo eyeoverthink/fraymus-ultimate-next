@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { verifyLog } from '../../receipts/src/index.ts';
 import {
-  MIN_PASSWORD_LENGTH, createSession, dummyPasswordHash, hashPassword, newToken, sha256, verifyPassword, type UserRow,
+  MIN_PASSWORD_LENGTH, createSession, deviceLabel, dummyPasswordHash, hashPassword, newToken, sha256, verifyPassword, type UserRow,
 } from './auth.ts';
 import { HttpError, type Route, type RouteContext } from './http.ts';
 import type { Job } from './apps.ts';
@@ -25,11 +25,11 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 export const isLoopback = (addr: string) => LOOPBACK.has(addr);
 
 
-function sessionCookie(token: string, maxAgeSec: number, secure: boolean) {
+export function sessionCookie(token: string, maxAgeSec: number, secure: boolean) {
   return [`fu_session=${token}`, 'Path=/', 'HttpOnly', 'SameSite=Strict', `Max-Age=${maxAgeSec}`, ...(secure ? ['Secure'] : [])].join('; ');
 }
 
-function isSecure(ctx: RouteContext) {
+export function isSecure(ctx: RouteContext) {
   return 'encrypted' in ctx.req.socket && Boolean((ctx.req.socket as { encrypted?: boolean }).encrypted);
 }
 
@@ -80,7 +80,7 @@ export function buildRoutes(state: CoreState): Route[] {
           throw e;
         }
         await chain.append({ type: 'ACCESS', what: `owner account ${username} made`, who: username });
-        const s = createSession(db, userId, opts.sessionTtlMs, ctx.now);
+        const s = createSession(db, userId, opts.sessionTtlMs, ctx.now, { label: deviceLabel(ctx.req.headers['user-agent']), via: isSecure(ctx) ? 'lan' : 'local' });
         return {
           status: 201,
           headers: { 'set-cookie': sessionCookie(s.token, Math.floor(opts.sessionTtlMs / 1000), isSecure(ctx)) },
@@ -104,7 +104,7 @@ export function buildRoutes(state: CoreState): Route[] {
           throw new HttpError(401, 'Wrong name or password.');
         }
         lockout.succeed(username, ctx.remoteAddress);
-        const s = createSession(db, user.id, opts.sessionTtlMs, ctx.now);
+        const s = createSession(db, user.id, opts.sessionTtlMs, ctx.now, { label: deviceLabel(ctx.req.headers['user-agent']), via: isSecure(ctx) ? 'lan' : 'local' });
         await chain.append({ type: 'ACCESS', what: `${user.username} signed in`, who: user.username });
         return {
           headers: { 'set-cookie': sessionCookie(s.token, Math.floor(opts.sessionTtlMs / 1000), isSecure(ctx)) },

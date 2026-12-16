@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AppManifest } from '../../contracts/src/types.ts';
 
-export type Where = 'core image' | 'web shell bundle' | 'build and test only' | 'base image' | 'in the repo' | 'host tool' | 'catalog app';
+export type Where = 'core image' | 'web shell bundle' | 'build and test only' | 'base image' | 'in the repo' | 'host tool' | 'catalog app' | 'desktop app';
 
 export interface Part {
   name: string;
@@ -170,10 +170,43 @@ export function imageSbomParts(files: { image: string; json: string }[]): Part[]
   return out;
 }
 
-export function inventory(repo: string, imageSboms: { image: string; json: string }[] = []): Part[] {
-  return [...carriedParts(repo), ...baseImageParts(repo), ...npmParts(repo), ...hostToolParts(), ...catalogParts(repo), ...imageSbomParts(imageSboms)];
+/**
+ * The Rust crates built into the desktop app (step 16), from `cargo metadata --format-version 1 --locked`
+ * run in desktop/src-tauri: each with the licence its Cargo.toml declares ("MIT/Apache-2.0" read as OR).
+ * The app itself is left out (it is this project).
+ */
+export function cargoParts(metadataJson: string): Part[] {
+  const meta = JSON.parse(metadataJson) as {
+    packages: { id: string; name: string; version: string; license?: string | null; source?: string | null; repository?: string | null }[];
+    resolve?: { nodes: { id: string }[]; root?: string | null } | null;
+    workspace_members?: string[];
+  };
+  const own = new Set(meta.workspace_members ?? []);
+  const used = meta.resolve ? new Set(meta.resolve.nodes.map((n) => n.id)) : null;
+  return meta.packages
+    .filter((p) => !own.has(p.id) && (!used || used.has(p.id)))
+    .map((p) => ({
+      name: p.name,
+      version: p.version,
+      spdx: p.license ? p.license.replace(/\s*\/\s*/g, ' OR ') : 'NOASSERTION',
+      where: 'desktop app' as const,
+      purl: `pkg:cargo/${p.name}@${p.version}`,
+      source: p.repository ?? null,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
+}
+
+export function inventory(repo: string, imageSboms: { image: string; json: string }[] = [], cargoMetadata?: string): Part[] {
+  return [
+    ...carriedParts(repo), ...baseImageParts(repo), ...npmParts(repo), ...hostToolParts(), ...catalogParts(repo), ...imageSbomParts(imageSboms),
+    ...(cargoMetadata ? cargoParts(cargoMetadata) : []),
+  ];
 }
 
 /** Copyleft or source-available terms the owner should know about before publishing: GPL, AGPL, LGPL, MPL, SSPL, Mulan PSL. */
-export const COPYLEFT = /\b(A?GPL|LGPL|MPL|SSPL|MulanPSL|EUPL|CDDL|OSL)\b/i;
-export const isGplFamily = (spdx: string) => /\b(A?GPL|LGPL)\b/i.test(spdx);
+const COPYLEFT_TERMS = /\b(A?GPL|LGPL|MPL|SSPL|MulanPSL|EUPL|CDDL|OSL)\b/i;
+const GPL_TERMS = /\b(A?GPL|LGPL)\b/i;
+/** An "A OR B" licence binds only if every choice does: "MIT OR Apache-2.0 OR LGPL-2.1-or-later" can be taken as MIT. */
+const binds = (re: RegExp) => (spdx: string) => spdx.split(/\s+OR\s+/i).every((choice) => re.test(choice));
+export const COPYLEFT = { test: binds(COPYLEFT_TERMS) };
+export const isGplFamily = binds(GPL_TERMS);

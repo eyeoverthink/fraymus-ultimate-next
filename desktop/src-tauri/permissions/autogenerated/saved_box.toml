@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-saved-box"
+description = "Enables the saved_box command without any pre-configured scope."
+commands.allow = ["saved_box"]
+
+[[permission]]
+identifier = "deny-saved-box"
+description = "Denies the saved_box command without any pre-configured scope."
+commands.deny = ["saved_box"]
