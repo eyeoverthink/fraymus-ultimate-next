@@ -18,6 +18,7 @@ services:
       FRAYMUS_ALLOW_REMOTE: "1"
       FRAYMUS_INSTALLER_SOCKET: /run/fraymus/installer.sock
       FRAYMUS_STORAGE_ROOT: ${FRAYMUS_HOME:-/opt/fraymus}/storage   # a host path: the installer hands it to Docker
+      FRAYMUS_GATE_PUBLIC_KEY: ${FRAYMUS_GATE_PUBLIC_KEY:-}         # your agent-exam-platform gate key; apps from your repos need its PASS
     ports:
       - "127.0.0.1:8380:8380"
     volumes:

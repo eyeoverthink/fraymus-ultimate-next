@@ -49,6 +49,14 @@ const MIGRATIONS: string[] = [
      created_at INTEGER NOT NULL,
      PRIMARY KEY (scope, name)
    );`,
+  // Step 6: apps from the owner's repos added with a gate pass after start-up.
+  `CREATE TABLE verified_apps (
+     app_id TEXT PRIMARY KEY,
+     manifest TEXT NOT NULL,
+     gate_pass TEXT NOT NULL,
+     key_id TEXT NOT NULL,
+     added_at INTEGER NOT NULL
+   );`,
 ];
 
 export function openDb(file: string): Db {

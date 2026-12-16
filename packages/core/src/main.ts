@@ -6,10 +6,15 @@
 // FRAYMUS_INSTALLER_SOCKET: the installer's socket; without it apps can be browsed but not installed.
 // FRAYMUS_STORAGE_ROOT (default /opt/fraymus/storage): the host folder apps keep their data in.
 // FRAYMUS_APP_NETWORK (default fraymus_apps), FRAYMUS_RESERVED_PORTS (default 8380).
+// FRAYMUS_GATE_PUBLIC_KEY (or FRAYMUS_GATE_PUBLIC_KEY_FILE): the agent-exam-platform gate keys
+// (base64, comma-separated) whose PASS lets an app from your own repos install.
+import { readFileSync } from 'node:fs';
 import { createCore } from './server.ts';
 import { sendPlan } from '../../installer/src/http.ts';
 
 const socket = process.env.FRAYMUS_INSTALLER_SOCKET;
+const gateKeyText = process.env.FRAYMUS_GATE_PUBLIC_KEY ?? (process.env.FRAYMUS_GATE_PUBLIC_KEY_FILE ? readFileSync(process.env.FRAYMUS_GATE_PUBLIC_KEY_FILE, 'utf8') : '');
+const gateKeys = gateKeyText.split(/[,\s]+/).filter(Boolean);
 const core = await createCore({
   dataDir: process.env.FRAYMUS_DATA_DIR ?? 'data',
   host: process.env.FRAYMUS_HOST ?? '127.0.0.1',
@@ -17,6 +22,7 @@ const core = await createCore({
   allowRemote: process.env.FRAYMUS_ALLOW_REMOTE === '1',
   allowedHosts: (process.env.FRAYMUS_ALLOWED_HOSTS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   reservedPorts: (process.env.FRAYMUS_RESERVED_PORTS ?? '8380').split(',').map(Number),
+  gateKeys,
   installer: socket
     ? {
         storageRoot: process.env.FRAYMUS_STORAGE_ROOT ?? '/opt/fraymus/storage',

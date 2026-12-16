@@ -16,6 +16,7 @@ import { compile, match, HttpError, type CompiledRoute } from './http.ts';
 import { buildRoutes, isLoopback } from './routes.ts';
 import { loadFullCatalog, type Catalog } from './catalog.ts';
 import { AppOps, type InstallerLink } from './apps.ts';
+import { applyVerified } from './verified.ts';
 import { openApiDocument } from './openapi.ts';
 import { hostAllowed, normaliseHostEntry } from './host.ts';
 
@@ -33,6 +34,12 @@ export interface CoreOptions {
   installer?: InstallerLink | null;
   /** Host ports the box itself uses, for the install preflight. */
   reservedPorts?: number[];
+  /** catalog/verified by default. */
+  verifiedDir?: string;
+  /** Public keys of the agent-exam-platform gates whose PASS this box accepts. */
+  gateKeys?: string[];
+  /** GitHub owners whose apps need a gate PASS (default: eyeoverthink). */
+  ownRepoOwners?: string[];
   host?: string;
   port?: number;
   /** Needed to listen on anything but loopback. */
@@ -68,6 +75,7 @@ export interface Core {
 
 const defaultCatalog = fileURLToPath(new URL('../../../catalog/apps', import.meta.url));
 const defaultStacks = fileURLToPath(new URL('../../../catalog/stacks', import.meta.url));
+const defaultVerified = fileURLToPath(new URL('../../../catalog/verified', import.meta.url));
 
 export function assertBindAllowed(host: string, allowRemote: boolean) {
   const loop = host === 'localhost' || isLoopback(host) || host.startsWith('127.');
@@ -132,13 +140,16 @@ export async function createCore(options: CoreOptions): Promise<Core> {
   const db = openDb(join(dataDir, 'core.db'));
   const chain = await openAnchoredChain(dataDir, db);
   const full = loadFullCatalog(options.catalogDir ?? defaultCatalog, options.stacksDir ?? defaultStacks);
+  const owners = options.ownRepoOwners ?? ['eyeoverthink'];
+  const gateKeys = options.gateKeys ?? [];
+  const verified = await applyVerified(full, db, { dir: options.verifiedDir ?? defaultVerified, gateKeys, owners });
   const state: CoreState = {
     db,
     chain,
     lockout: new Lockout(options.loginMaxFailures ?? 5, options.loginLockMs ?? 15 * 60_000),
     catalog: full.apps,
     full,
-    apps: new AppOps({ db, chain, catalog: full, link: options.installer ?? null, clock, reservedPorts: options.reservedPorts }),
+    apps: new AppOps({ db, chain, catalog: full, link: options.installer ?? null, clock, reservedPorts: options.reservedPorts, verified, owners, gateKeys }),
     openapi: null as unknown as CoreState['openapi'],
     opts: { sessionTtlMs: options.sessionTtlMs ?? 12 * 60 * 60_000, version: VERSION },
   };

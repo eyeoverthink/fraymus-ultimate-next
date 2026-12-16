@@ -64,3 +64,21 @@ there).
 
 The update step pulls `ghcr.io/kiwix/kiwix-serve:3.8.2`; the failed update must leave 3.8.1
 running and the page still up.
+
+# Step 6 live check: Agent Factory with your gate's PASS
+
+1. Sign the PASS with your gate key, as `catalog/verified/README.md` shows. It writes
+   `catalog/verified/nomad_agent_factory/gate-pass.json`.
+2. Start the core with your gate's public key: `FRAYMUS_GATE_PUBLIC_KEY=<base64> docker compose -f deploy/compose.yml up -d --build`.
+3. Check and install:
+
+```bash
+curl -s -b cookies http://127.0.0.1:8380/api/verified          # nomad_agent_factory: verified true
+# install as in step 5, then:
+docker inspect nomad_agent_factory --format '{{.Config.Image}}'   # …agent-factory:0.1.0@sha256:d6831968…
+curl -sI http://127.0.0.1:8510 | head -1
+```
+
+Passing: Agent Factory shows as verified, installs, and runs the pinned image. Change one hex
+character of the digest in `manifest.json` and restart the core: it shows as not verified and the
+install is refused.

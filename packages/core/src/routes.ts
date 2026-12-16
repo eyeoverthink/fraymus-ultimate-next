@@ -8,6 +8,7 @@ import {
 } from './auth.ts';
 import { HttpError, type Route, type RouteContext } from './http.ts';
 import type { Job } from './apps.ts';
+import type { AppManifest } from '../../contracts/src/types.ts';
 import type { CoreState } from './server.ts';
 
 const credentials = {
@@ -240,6 +241,25 @@ export function buildRoutes(state: CoreState): Route[] {
       body: forceBody,
       responses: { '202': 'Job started', '404': 'No such stack', '409': 'All installed, busy, or a secret is not set', '503': 'No installer' },
       handler: (ctx) => job(state.apps.installStack(ctx.params.id, body<{ force?: boolean }>(ctx)?.force ?? false, ctx.principal!.name)),
+    },
+    {
+      method: 'GET', path: '/api/verified', access: 'guest', tag: 'apps',
+      summary: 'Apps from your own repos: whether each has a signed PASS from the agent-exam-platform gate for its exact manifest',
+      responses: { '200': 'One entry per app from your repos' },
+      handler: () => ({ body: state.apps.listVerified() }),
+    },
+    {
+      method: 'POST', path: '/api/verified', access: 'owner', tag: 'apps',
+      summary: 'Add an app from your repos with its gate pass. The image must be pinned by digest and the pass signed for this exact manifest.',
+      body: {
+        type: 'object', additionalProperties: false, required: ['manifest', 'gatePass'],
+        properties: { manifest: { type: 'object' }, gatePass: { type: 'string', maxLength: 16384 } },
+      },
+      responses: { '201': 'Admitted to the catalog', '422': 'Refused, with the reason' },
+      async handler(ctx) {
+        const { manifest, gatePass } = body<{ manifest: AppManifest; gatePass: string }>(ctx);
+        return { status: 201, body: await state.apps.addVerified(manifest, gatePass.replace(/\n$/, ''), ctx.principal!.name) };
+      },
     },
     {
       method: 'GET', path: '/api/jobs', access: 'owner', tag: 'apps', summary: 'Recent jobs, newest first',

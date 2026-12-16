@@ -14,6 +14,7 @@ import { fillSecrets, secretRefs, secretScope, type Catalog } from './catalog.ts
 import type { AnchoredChain } from './anchor.ts';
 import type { Db } from './db.ts';
 import { HttpError } from './http.ts';
+import { admit, isOwnRepo, manifestHash, verifyGatePass, type VerifiedStatus } from './verified.ts';
 
 /** How the core reaches the installer. */
 export interface InstallerLink {
@@ -76,13 +77,22 @@ export class AppOps {
   private readonly link: InstallerLink | null;
   private readonly clock: () => number;
   private readonly reservedPorts: number[];
+  private readonly verified: Map<string, VerifiedStatus>;
+  private readonly owners: string[];
+  private readonly gateKeys: string[];
   private readonly jobs = new Map<string, Job>();
   private readonly busy = new Set<string>();
   private readonly settled = new Map<string, Promise<void>>();
   /** Plans go to the installer one at a time, each signed just before it is sent. */
   private sendQueue: Promise<unknown> = Promise.resolve();
 
-  constructor(opts: { db: Db; chain: AnchoredChain; catalog: Catalog; link: InstallerLink | null; clock: () => number; reservedPorts?: number[] }) {
+  constructor(opts: {
+    db: Db; chain: AnchoredChain; catalog: Catalog; link: InstallerLink | null; clock: () => number; reservedPorts?: number[];
+    verified?: Map<string, VerifiedStatus>; owners?: string[]; gateKeys?: string[];
+  }) {
+    this.verified = opts.verified ?? new Map();
+    this.owners = opts.owners ?? [];
+    this.gateKeys = opts.gateKeys ?? [];
     this.db = opts.db;
     this.chain = opts.chain;
     this.catalog = opts.catalog;
@@ -186,6 +196,46 @@ export class AppOps {
     return fillSecrets(m, have);
   }
 
+  // ── Verified apps (step 6) ───────────────────────────────────────────────────────────────
+
+  /** An app from your own repos installs only as the exact manifest a trusted gate signed. */
+  private assertVerified(m: AppManifest) {
+    if (!isOwnRepo(m, this.owners)) return;
+    const v = this.verified.get(m.id);
+    if (!v?.verified || v.manifestHash !== manifestHash(m)) {
+      throw new HttpError(409, `${m.id} is from your own repos and needs a signed PASS from the agent-exam-platform gate first. ${v?.verified ? 'This manifest is not the one the pass was signed for.' : v?.reason ?? 'No gate pass yet.'}`);
+    }
+  }
+
+  listVerified() {
+    return [...this.verified.values()].sort((a, b) => a.appId.localeCompare(b.appId));
+  }
+
+  /** Adds (or replaces) an app from your repos with its gate pass. Refused unless the pass checks out. */
+  async addVerified(manifest: AppManifest, passText: string, who: string) {
+    const r = await verifyGatePass(passText, manifest, this.gateKeys);
+    if (r.ok && !isOwnRepo(manifest, this.owners)) {
+      r.ok = false;
+      r.reason = 'Only apps from your own repos go through the gate; this one is not.';
+    }
+    if (r.ok && this.catalog.stacks.some((s) => s.members.some((x) => x.id === manifest.id))) {
+      r.ok = false;
+      r.reason = 'A stack member cannot be replaced by a verified app.';
+    }
+    if (!r.ok) {
+      await this.chain.append({ type: 'HELD', what: `verified app ${String((manifest as { id?: unknown })?.id).slice(0, 64)} refused: ${r.reason}`, who });
+      throw new HttpError(422, r.reason);
+    }
+    this.db
+      .prepare('INSERT INTO verified_apps (app_id, manifest, gate_pass, key_id, added_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(app_id) DO UPDATE SET manifest = excluded.manifest, gate_pass = excluded.gate_pass, key_id = excluded.key_id, added_at = excluded.added_at')
+      .run(manifest.id, JSON.stringify(manifest), passText, r.keyId!, this.clock());
+    admit(this.catalog, manifest);
+    const status: VerifiedStatus = { appId: manifest.id, name: manifest.name, verified: true, reason: r.reason, image: manifest.image, keyId: r.keyId, manifestHash: r.manifestHash, verification: r.verification, source: 'added' };
+    this.verified.set(manifest.id, status);
+    await this.chain.append({ type: 'APPROVAL', what: `verified app ${manifest.id} (${manifest.image}) admitted with gate pass from key ${r.keyId}`, who });
+    return status;
+  }
+
   // ── Checks before anything runs ──────────────────────────────────────────────────────────
 
   /** Apps to install first (missing dependencies, deepest first), then the app itself. */
@@ -196,6 +246,7 @@ export class AppOps {
       if (seen.has(id)) throw new HttpError(500, `The catalog has a dependency loop at ${id}.`);
       seen.add(id);
       const m = this.app(id);
+      this.assertVerified(m);
       if (m.dependsOn && !this.installed(m.dependsOn)) visit(m.dependsOn);
       order.push(m);
     };
@@ -340,12 +391,14 @@ export class AppOps {
     const current = JSON.parse(row.manifest) as AppManifest;
     let target: AppManifest;
     if (opts.tag !== undefined) {
+      if (isOwnRepo(current, this.owners)) throw new HttpError(409, `${appId} is from your own repos: it updates only to a manifest with a new gate pass, not to a tag.`);
       if (!TAG.test(opts.tag)) throw new HttpError(400, 'That is not a valid image tag.');
       target = { ...current, image: `${imageBase(current.image)}:${opts.tag}` };
     } else {
       target = this.app(appId);
     }
     if (JSON.stringify(target) === JSON.stringify(current)) throw new HttpError(409, `${appId} already runs ${current.image}.`);
+    this.assertVerified(target);
     this.checkBeforeStart([target], opts.force ?? false);
     return this.startJob('update', appId, [appId], who, async (job) => {
       const out = await this.step(job, 'update', this.filled(target), appId, opts.force ?? false, who);

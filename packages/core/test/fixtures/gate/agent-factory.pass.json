@@ -1,0 +1,1 @@
+{"payload":{"artifact_hash":"sha256:a85d0f42452cc4207751e2384c325b875240181d50dadda65982d536b92ce260","kind":"gate-pass","scope":"publish","verification":{"fixture":"throwaway test key; not a real exam","pass":true}},"signature":{"alg":"Ed25519","key_id":"6ec9237dd75fcd13","sig":"T7EI6GcR6SK1rZ/v842qAacOJxKtxv0uZ2xmgumoLuA8fyJwVWMqtp2SZvfUNYLu0JOdt7eZWJFOoltWwFfcDg=="}}

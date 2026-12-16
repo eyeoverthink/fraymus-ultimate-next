@@ -4,7 +4,7 @@ A modern rebuild of [Fraymus Ultimate](https://github.com/eyeoverthink/fraymus-u
 
 The full map of the original and the 16-step plan are in the Claude Doc "Fraymus Ultimate: map and modern rebuild plan".
 
-**Status: steps 1 to 5 of 16 are built.** The live checks for steps 4 and 5 still have to run on a machine with Docker (`deploy/LIVE-CHECK.md`).
+**Status: steps 1 to 6 of 16 are built.** The live checks for steps 4 and 5 still have to run on a machine with Docker (`deploy/LIVE-CHECK.md`).
 
 ## Step 1: contracts and the catalog import
 
@@ -92,6 +92,17 @@ New manifest fields, all optional: `secrets` (with `${secret:NAME}` in env value
 How update works: `POST /api/apps/:id/update` with no body moves to the catalog's version; `{"tag": "3.8.2"}` moves to another tag of the same image. The installer pulls first, so an image that can't be pulled changes nothing. The previous compose file is kept as the way back, so `rollback` works later too, and a second rollback goes forward again.
 
 Not carried over yet: Calibre-Web's empty library (needs the bundled `metadata.db`), the self-signed certificates for Vaultwarden and MeshCore Web (made with openssl outside their images), Ollama's GPU detection, the media stack's `media-worker` (its image is built from a local folder), checking registries for new versions, and the supply stack's optional Docker socket for code-server, which is left out on purpose.
+
+## Step 6: verified apps from your own repos
+
+| Path | What it is |
+| --- | --- |
+| `packages/core/src/verified.ts` | Reads the agent-exam-platform gate's signed report (Ed25519, `key_id` as in its `signing.py`), checks it against the gate keys this box trusts, and checks it is a `publish` PASS for the sha256 of this exact manifest's canonical JSON |
+| `catalog/verified/` | Verified manifests, one folder each, with the gate pass beside it. Agent Factory is pinned to its real `0.1.0` digest |
+| `scripts/verified-app-hash.mts`, `scripts/gate-sign-app.py` | The hash the gate signs, and a script that has the gate's own `gate_check` sign it after checking the exam report |
+| `scripts/make-gate-fixture.py` | Test passes made by the gate's own code with a throwaway key, so the tests read its real format |
+
+The rule: an app whose image or source is under `eyeoverthink` installs only when a trusted gate signed a PASS for its exact manifest, image digest included. Anything else from your repos stays listed but can't install, and can't be updated to a tag. `GET /api/verified` shows which apps have a PASS and why not; `POST /api/verified` adds one while the box runs (refusals are receipts too). The gate keys come from `FRAYMUS_GATE_PUBLIC_KEY`.
 
 ## Run it
 

@@ -118,20 +118,21 @@ test('only the owner may install: a guest and an agent token are refused', async
 });
 
 test('preflight names what installs first and what the guard says', async () => {
-  const p = (await call('GET', '/api/apps/nomad_translate/preflight')).body;
-  assert.deepEqual(p.installsFirst, ['nomad_kiwix_server']);
-  assert.deepEqual(p.apps.map((a: { appId: string }) => a.appId), ['nomad_kiwix_server', 'nomad_translate']);
+  const p = (await call('GET', '/api/apps/nomad_ollama/preflight')).body;
+  assert.deepEqual(p.installsFirst, ['nomad_qdrant']);
+  assert.deepEqual(p.apps.map((a: { appId: string }) => a.appId), ['nomad_qdrant', 'nomad_ollama']);
   assert.ok(p.apps.every((a: { blocked: string[] }) => a.blocked.length === 0));
 });
 
-test('install puts the dependency in first (Kiwix before Translate), each with its own plan and receipt', async () => {
-  const job = await run('POST', '/api/apps/nomad_translate/install', {});
+test('install puts the dependency in first (Qdrant before Ollama), each with its own plan and receipt', async () => {
+  const job = await run('POST', '/api/apps/nomad_ollama/install', {});
   assert.equal(job.state, 'done', JSON.stringify(job.steps));
-  assert.deepEqual(job.steps.map((s) => [s.appId, s.action, s.status]), [['nomad_kiwix_server', 'install', 'done'], ['nomad_translate', 'install', 'done']]);
+  assert.deepEqual(job.steps.map((s) => [s.appId, s.action, s.status]), [['nomad_qdrant', 'install', 'done'], ['nomad_ollama', 'install', 'done']]);
   const rows = await installed();
-  assert.equal(rows.nomad_kiwix_server.status, 'running');
-  assert.equal(rows.nomad_translate.image, 'ghcr.io/eyeoverthink/fraymus-ultimate-translate:0.1.2');
-  assert.equal(rows.nomad_kiwix_server.updateAvailable, false);
+  assert.equal(rows.nomad_qdrant.status, 'running');
+  assert.equal(rows.nomad_ollama.image, 'ollama/ollama:0.33.3');
+  assert.equal(rows.nomad_qdrant.updateAvailable, false);
+  assert.equal((await run('POST', '/api/apps/nomad_kiwix_server/install', {})).state, 'done');
   // Kiwix's prepare step reached the installer's compose file.
   const compose = JSON.parse(readFileSync(installer.composeFile('nomad_kiwix_server'), 'utf8'));
   assert.ok(compose.services['nomad_kiwix_server-prepare']);
@@ -139,9 +140,9 @@ test('install puts the dependency in first (Kiwix before Translate), each with i
 });
 
 test('uninstalling an app another app depends on is refused', async () => {
-  const r = await call('POST', '/api/apps/nomad_kiwix_server/uninstall', { body: {} });
+  const r = await call('POST', '/api/apps/nomad_qdrant/uninstall', { body: {} });
   assert.equal(r.status, 409);
-  assert.match(r.body.error, /nomad_translate depends on nomad_kiwix_server/);
+  assert.match(r.body.error, /nomad_ollama depends on nomad_qdrant/);
 });
 
 test('update to another tag, then roll back, then forward again', async () => {
