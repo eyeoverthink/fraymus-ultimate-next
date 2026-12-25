@@ -37,8 +37,8 @@ export function Library() {
   return (
     <Page title="Library" lead="Your documents and the offline library. Searches stay on this box.">
       <form className="bar" onSubmit={search} role="search">
-        <input type="search" aria-label="Search the library" placeholder="Ask your documents and the offline library" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="primary" type="submit">Search</button>
+        <input type="search" className="f-field" aria-label="Search the library" placeholder="Ask your documents and the offline library" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="f-btn" type="submit">Search</button>
       </form>
       <Problem error={error} />
       <div className="cards">

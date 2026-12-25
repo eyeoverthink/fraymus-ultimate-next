@@ -1,4 +1,4 @@
-// The box's web shell (step 11): the AI creation studio's shell (top bar, panels, its dark look)
+// The box's web shell (step 11): the look of Fraymus City (look/)
 // with the Scott OS workspace inside it. Pages: Home, Apps, Library, Maps, Chat, Approvals and the
 // Workspace, and Devices (step 16). Signed out, every page still shows what it is and asks you to sign in.
 import { useEffect, useState } from 'react';
@@ -61,6 +61,11 @@ export function App({ initialPath }: { initialPath?: string }) {
     };
   }, [attempt]);
 
+  // On a phone the tabs scroll: keep the one you are on in sight.
+  useEffect(() => {
+    document.querySelector('.f-tabs [aria-current]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+  }, [path]);
+
   async function signOut() {
     await api('POST', '/api/logout', {}).catch(() => null);
     setCsrf(null);
@@ -73,7 +78,7 @@ export function App({ initialPath }: { initialPath?: string }) {
     body = (
       <Page title={label} lead={LEADS[path]}>
         <p className="err" role="alert">{who.message}</p>
-        <button onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+        <button className="f-btn" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
       </Page>
     );
   } else if (who.state !== 'in') {
@@ -101,16 +106,16 @@ export function App({ initialPath }: { initialPath?: string }) {
   }
 
   return (
-    <div className="app">
-      <header className="topbar">
+    <div className="f box">
+      <header className="top">
         <a className="brand" href="/" onClick={(e) => (e.preventDefault(), go('/'))}>
-          <span className="logo" aria-hidden="true">◆</span> Fraymus <span className="badge">{where}</span>
+          Fraymus <span>{where}</span>
         </a>
         <nav aria-label="Pages">
-          <ul className="nav">
+          <ul className="f-tabs">
             {PAGES.map((p) => (
               <li key={p.path}>
-                <a href={p.path} aria-current={p.path === path ? 'page' : undefined} className={p.path === path ? 'on' : ''} onClick={(e) => (e.preventDefault(), go(p.path))}>
+                <a href={p.path} aria-current={p.path === path ? 'page' : undefined} onClick={(e) => (e.preventDefault(), go(p.path))}>
                   {p.label}
                 </a>
               </li>
@@ -121,13 +126,14 @@ export function App({ initialPath }: { initialPath?: string }) {
           <InstallButton />
           {who.state === 'in' ? (
             <>
-              <span className="muted">{who.me.name}</span>
-              <button onClick={signOut}>Sign out</button>
+              <span>{who.me.name}</span>
+              <button className="link" onClick={signOut}>Sign out</button>
             </>
           ) : null}
         </div>
       </header>
-      <main className="main">{body}</main>
+      <main className={path === '/' && who.state === 'in' ? 'home' : ''}>{body}</main>
+      <div className="f-roll" id="roll" aria-live="polite" />
     </div>
   );
 }

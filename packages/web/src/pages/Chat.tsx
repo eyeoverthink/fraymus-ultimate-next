@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api.ts';
-import { Page, Problem } from '../ui.tsx';
+import { Problem } from '../ui.tsx';
 
 type Msg = { role: 'user' | 'assistant' | 'system'; content: string };
 
@@ -42,11 +42,13 @@ export function Chat() {
   }
 
   return (
-    <Page title="Chat" lead="Talk to a model route through the box's gateway. A local-only route never falls back to the cloud.">
-      <div className="bar">
-        <label>
-          Model{' '}
-          <select aria-label="Model" value={model} onChange={(e) => setModel(e.target.value)}>
+    <section className="f-street talk" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Chat</h1>
+        <p>Talk to a model route through the box's gateway. A local-only route never falls back to the cloud.</p>
+        <label className="pick">
+          Model
+          <select className="f-field" aria-label="Model" value={model} onChange={(e) => setModel(e.target.value)}>
             {models.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.id}
@@ -55,26 +57,27 @@ export function Chat() {
             ))}
           </select>
         </label>
-        <label>
+        <label className="tick">
           <input type="checkbox" checked={useKnowledge} onChange={(e) => setUseKnowledge(e.target.checked)} /> Use my documents and the offline library
         </label>
+        {!models.length && <p>No model routes yet. Set one up under the model gateway.</p>}
       </div>
-      {!models.length && <p className="muted">No model routes yet. Set one up under the model gateway.</p>}
-      <ol className="chat" aria-label="Conversation">
-        {log.map((m, i) => (
-          <li key={i} className={`msg ${m.role}`}>
-            <span className="who">{m.role === 'user' ? 'You' : 'Model'}</span>
-            <p>{m.content}</p>
-          </li>
-        ))}
-      </ol>
-      <form className="bar" onSubmit={send}>
-        <input aria-label="Message" placeholder="Ask something" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="primary" type="submit" disabled={busy || !model}>
-          {busy ? 'Thinking…' : 'Send'}
-        </button>
-      </form>
+      <div className="f-phone">
+        <div className="f-screen">
+          <h2>{model || 'Messages'}</h2>
+          <ol className="f-log" aria-label="Conversation">
+            {log.map((m, i) => (
+              <li key={i} className={m.role === 'user' ? 'f-say me' : 'f-say'}>{m.content}</li>
+            ))}
+            {busy && <li className="f-say">…</li>}
+          </ol>
+          <form className="type" onSubmit={send}>
+            <input className="f-field" aria-label="Message" placeholder="Ask something" value={text} onChange={(e) => setText(e.target.value)} />
+            <button className="f-btn" type="submit" disabled={busy || !model}>{busy ? 'Wait' : 'Send'}</button>
+          </form>
+        </div>
+      </div>
       <Problem error={error} />
-    </Page>
+    </section>
   );
 }

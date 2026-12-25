@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.ts';
 import type { PagePath } from '../router.ts';
-import { Page, Panel, short } from '../ui.tsx';
+import { short } from '../ui.tsx';
 
 type Summary = {
   installed: number;
@@ -51,41 +51,58 @@ export function Home({ go }: { go: (p: PagePath) => void }) {
     </a>
   );
   return (
-    <Page title="Home" lead="What's on this box right now.">
+    <>
+      <section className="f-street hero" aria-labelledby="page-title">
+        <div>
+          <h1 id="page-title">Fraymus</h1>
+          <p>What's on this box right now.</p>
+          {s && s.waiting > 0 && (
+            <button className="f-btn" onClick={() => go('/approvals')}>{s.waiting === 1 ? '1 thing waits for you' : `${s.waiting} things wait for you`}</button>
+          )}
+        </div>
+      </section>
       {!s ? (
-        <p className="muted">Loading…</p>
+        <p className="muted pad">Loading…</p>
       ) : (
-        <div className="cards">
-          <Panel title="Waiting for you" testId="home-waiting">
-            <p className="big">{s.waiting}</p>
-            <p>{s.waiting === 1 ? 'An agent action waits' : 'Agent actions wait'} for your Approve. {link('/approvals', 'Open approvals')}</p>
-          </Panel>
-          <Panel title="Apps" testId="home-apps">
-            <p className="big">{s.installed}</p>
-            <p>
-              installed, of {s.catalog} in the catalog. {link('/apps', 'Open apps')}
-            </p>
-          </Panel>
-          <Panel title="Memory" testId="home-memory">
-            <p>Hindsight: {!s.memory?.hindsight.configured ? 'not set up' : s.memory.hindsight.healthy ? `answering (bank ${s.memory.hindsight.bank})` : 'not answering'}</p>
-            <p>flygnn: {!s.memory?.flygnn.configured ? 'not set up' : s.memory.flygnn.healthy ? 'answering' : 'not answering'}</p>
-          </Panel>
-          <Panel title="Models" testId="home-models">
-            {s.models.length ? <p>{s.models.join(', ')}</p> : <p className="muted">No model routes yet.</p>}
+        <div className="stand">
+          <section className="f-ticket" data-testid="home-waiting">
+            <span className="f-pay">{s.waiting}</span>
+            <b>Waiting for you</b>
+            <em>{s.waiting === 1 ? 'An agent action waits' : 'Agent actions wait'} for your Approve.</em>
+            <p>{link('/approvals', 'Open approvals')}</p>
+          </section>
+          <section className="board" data-testid="home-apps">
+            <h2>Apps</h2>
+            <p className="f-big">{s.installed}</p>
+            <p>installed, of {s.catalog} in the catalog</p>
+            <div className="f-meter" aria-hidden="true"><i style={{ width: `${(100 * s.installed) / Math.max(1, s.catalog)}%` }} /></div>
+            <p>{link('/apps', 'Open apps')}</p>
+          </section>
+          <section className="board" data-testid="home-models">
+            <h2>Models and memory</h2>
+            {s.models.length ? s.models.map((m) => <p className="f-row" key={m}><b>{m}</b></p>) : <p className="muted">No model routes yet.</p>}
+            <div data-testid="home-memory">
+              <p>Hindsight: {!s.memory?.hindsight.configured ? 'not set up' : s.memory.hindsight.healthy ? `answering (bank ${s.memory.hindsight.bank})` : 'not answering'}</p>
+              <p>flygnn: {!s.memory?.flygnn.configured ? 'not set up' : s.memory.flygnn.healthy ? 'answering' : 'not answering'}</p>
+            </div>
             <p>{link('/chat', 'Open chat')}</p>
-          </Panel>
-          <Panel title="Receipts" testId="home-receipts">
+          </section>
+          <section className="slip-hold" data-testid="home-receipts">
             {s.receipts ? (
-              <p>
-                {s.receipts.count} signed receipts, {s.receipts.verified ? 'chain verified' : 'chain does NOT verify'}
-                {s.receipts.head ? `, newest ${short(s.receipts.head)}` : ''}.
-              </p>
+              <div className={s.receipts.verified ? 'f-slip' : 'f-slip out'}>
+                <b><span>Receipts</span><span>{s.receipts.count}</span></b>
+                <hr />
+                <p>
+                  {s.receipts.count} signed receipts, {s.receipts.verified ? 'chain verified' : 'chain does NOT verify'}
+                  {s.receipts.head ? `, newest ${short(s.receipts.head)}` : ''}.
+                </p>
+              </div>
             ) : (
               <p className="muted">Could not read the receipts.</p>
             )}
-          </Panel>
+          </section>
         </div>
       )}
-    </Page>
+    </>
   );
 }

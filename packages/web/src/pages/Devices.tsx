@@ -111,7 +111,7 @@ export function Devices({ onSignedOutHere }: { onSignedOutHere?: () => void }) {
         ) : (
           <ul className="list" aria-label="Sessions">
             {sessions.map((s) => (
-              <li key={s.id} data-testid={`session-${s.id}`}>
+              <li key={s.id} className="f-line" data-testid={`session-${s.id}`}>
                 <div className="row-main">
                   <strong>{s.device}</strong>
                   <span className="muted">
@@ -119,7 +119,7 @@ export function Devices({ onSignedOutHere }: { onSignedOutHere?: () => void }) {
                     {s.current ? ' · this browser' : ''}
                   </span>
                 </div>
-                <button onClick={() => void signOut(s)}>{s.current ? 'Sign out here' : 'Sign out'}</button>
+                <button className="f-btn plain" onClick={() => void signOut(s)}>{s.current ? 'Sign out here' : 'Sign out'}</button>
               </li>
             ))}
           </ul>

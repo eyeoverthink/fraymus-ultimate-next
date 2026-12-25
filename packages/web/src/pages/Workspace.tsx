@@ -15,9 +15,9 @@ export function Workspace({ projectId = 'box' }: { projectId?: string }) {
   const host = useMemo(() => httpHost('/api/scott/projects', { projectId, fetch: scottFetch }), [projectId]);
   return (
     <Page title="Workspace" lead="Scott OS: intent, review cards and a signed proof timeline. It runs inside the box, behind your sign-in.">
-      <div className="segmented" role="tablist" aria-label="Scott OS screen">
+      <div className="f-tabs" role="tablist" aria-label="Scott OS screen">
         {VIEWS.map((v) => (
-          <button key={v.id} role="tab" aria-selected={view === v.id} className={view === v.id ? 'seg on' : 'seg'} onClick={() => setView(v.id)}>
+          <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)}>
             {v.label}
           </button>
         ))}

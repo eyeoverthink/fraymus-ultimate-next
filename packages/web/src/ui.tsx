@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
-export function Page({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
+export function Page({ title, lead, children, wide }: { title: string; lead: string; children: ReactNode; wide?: boolean }) {
   return (
-    <section className="page" aria-labelledby="page-title">
+    <section className={wide ? 'page wide' : 'page'} aria-labelledby="page-title">
       <header className="page-head">
         <h1 id="page-title">{title}</h1>
         <p className="muted">{lead}</p>
@@ -14,9 +14,9 @@ export function Page({ title, lead, children }: { title: string; lead: string; c
 
 export function Panel({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
   return (
-    <section className="widget" data-testid={testId}>
-      <h2 className="widget-title">{title}</h2>
-      <div className="widget-body">{children}</div>
+    <section className="board" data-testid={testId}>
+      <h2>{title}</h2>
+      <div>{children}</div>
     </section>
   );
 }

@@ -31,6 +31,7 @@ export function InstallButton() {
   if (!prompt) return null;
   return (
     <button
+      className="link"
       onClick={async () => {
         await prompt.prompt();
         await prompt.userChoice.catch(() => null);

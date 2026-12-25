@@ -102,6 +102,7 @@ export function carriedParts(repo: string): Part[] {
     { name: 'Project NOMAD / Fraymus Ultimate (ported files)', version: '0cd5dbf', spdx: 'Apache-2.0', where: 'in the repo', purl: null, note: 'Listed file by file in CHANGES.md.' },
     { name: 'Scott OS component (vendored)', version: scott.commit ?? scott.version ?? null, spdx: 'NOASSERTION', where: 'in the repo', purl: null, note: 'The owner\'s own project (eyeoverthink/Scott-OS-v1).' },
     { name: 'Fonts in scott-os-fonts.css', version: null, spdx: 'OFL-1.1', where: 'in the repo', purl: null },
+    { name: 'Barlow and Barlow Condensed (packages/web/src/look/fonts)', version: null, spdx: 'OFL-1.1', where: 'in the repo', purl: null },
     { name: 'stopword (English list)', version: '3.1.5', spdx: 'MIT', where: 'in the repo', purl: 'pkg:npm/stopword@3.1.5' },
   ];
 }

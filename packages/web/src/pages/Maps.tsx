@@ -21,8 +21,8 @@ export function Maps() {
   return (
     <Page title="Maps" lead="Place questions answered from the offline maps on this box.">
       <form className="bar" onSubmit={ask} role="search">
-        <input type="search" aria-label="Ask about a place" placeholder="Where is Leith?" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="primary" type="submit">Ask</button>
+        <input type="search" className="f-field" aria-label="Ask about a place" placeholder="Where is Leith?" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="f-btn" type="submit">Ask</button>
       </form>
       <Problem error={error} />
       {answer !== undefined && (

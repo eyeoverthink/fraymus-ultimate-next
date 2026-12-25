@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.ts';
 import { Page, Problem, short } from '../ui.tsx';
+import { play } from '../look/fraymus.js';
 
 type Step = { id: string; tool: string; status: string; risk: 'low' | 'high'; reason: string; expires?: number; result?: { ok: boolean; summary: string } };
 type Job = { id: string; project: string; text: string; tool: string; profile: string; mode: string; status: string; steps: Step[]; created: number };
@@ -15,8 +16,10 @@ function Receipts({ job }: { job: Job }) {
   }, [job.id, job.project, job.status]);
   if (!r) return <p className="muted">Reading receipts…</p>;
   return (
-    <div className="receipts" aria-label={`Receipts for job ${job.id.slice(0, 8)}`}>
-      <p className={r.verified ? 'ok' : 'err'}>{r.verified ? 'Signed chain verified' : 'The chain does NOT verify'}</p>
+    <div className={r.verified ? 'f-slip receipts' : 'f-slip out receipts'} aria-label={`Receipts for job ${job.id.slice(0, 8)}`}>
+      <b><span>Receipts</span><span>{r.receipts.length}</span></b>
+      <hr />
+      <p>{r.verified ? 'Signed chain verified' : 'The chain does NOT verify'}</p>
       <ol>
         {r.receipts.map((x) => (
           <li key={x.seq}>
@@ -70,12 +73,12 @@ export function Approvals() {
             {jobs.map((job) => {
               const step = job.steps.find((s) => s.status === 'approval');
               return (
-                <li key={job.id} className={`job ${job.status}`} data-testid={`job-${job.id}`}>
+                <li key={job.id} className={step ? 'f-ticket job' : 'f-ticket next job'} data-testid={`job-${job.id}`}>
                   <div className="row-main">
-                    <strong>{job.tool || job.text.slice(0, 80)}</strong>
-                    <span className="muted">
+                    <b>{job.tool || job.text.slice(0, 80)}</b>
+                    <em>
                       {job.status} · {job.profile}/{job.mode} · job {job.id.slice(0, 8)}
-                    </span>
+                    </em>
                   </div>
                   {step && (
                     <div className="held">
@@ -84,10 +87,10 @@ export function Approvals() {
                         {step.expires ? <span className="muted"> · expires {new Date(step.expires).toLocaleTimeString()}</span> : null}
                       </p>
                       <div className="row-actions">
-                        <button className="primary" onClick={() => decide(job, step, true)}>
+                        <button className="f-btn" onClick={() => (void play('money').catch(() => undefined), void decide(job, step, true))}>
                           Approve
                         </button>
-                        <button className="danger" onClick={() => decide(job, step, false)}>
+                        <button className="f-btn plain stop" onClick={() => decide(job, step, false)}>
                           Deny
                         </button>
                       </div>

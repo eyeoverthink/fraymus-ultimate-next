@@ -235,3 +235,7 @@ Checked here: 658 tests pass (2 skipped), including one that follows every impor
 
 Checked here: 668 tests pass (2 skipped), plus 17 web shell tests and 3 desktop app tests; the phone check passes 14 of 14. A certificate the CA signs for another site or a public address is refused in a real TLS handshake, and a phone without the CA cannot connect. The core image, read-only and with no capabilities as in the box, made its CA and answered on its network port, and left out a public address it was given. The desktop app was built here (a 1.9 MB Linux package) and run on a virtual screen: it refused an http address, opened the box over HTTPS with the CA installed in the system, signed in, and showed the Devices page with itself listed (screenshots in the shared folder). Not checked here: a real phone and the Android and iOS builds (`deploy/LIVE-CHECK.md`, step 16).
 
+
+## The look of Fraymus City
+
+The web app wears the look of Fraymus City: indigo signs with an amber edge, paper receipts, apps as shop fronts with OPEN or CLOSED on the door, the phone for chat, and day or night by the clock. The kit is in `packages/web/src/look/` (see its README). What each page does, sends and says is unchanged, apart from the Home title and a few new headings; the web tests are unchanged too. The core gained one line, so it serves `.jpg` files as pictures.
