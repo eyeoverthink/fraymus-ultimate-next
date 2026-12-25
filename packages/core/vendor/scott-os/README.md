@@ -6,6 +6,9 @@ Factory carries in `vendor/scott-os/` (taken here from that copy, every SHA-256 
 VERSION.json). Don't edit them here: rebuild from Scott-OS-v1 and copy the folder in again.
 `packages/core/test/scott.test.ts` checks them.
 
+The two screen files, `scott-os.js` and `scott-os-fonts.css`, are newer: they carry the look of
+Fraymus City, from the commit under `screens` in VERSION.json. The server file is as it was.
+
 | File | Used by |
 | --- | --- |
 | `scott-os-server.mjs` | `packages/core/src/scott.ts`: `mountScottOS` behind the core's owner sign-in; records in `<data>/scott-os/<project id>/` |
@@ -13,4 +16,4 @@ VERSION.json). Don't edit them here: rebuild from Scott-OS-v1 and copy the folde
 | `scott-os-contract-suite.mjs`, `vitest-shim.mjs` | `packages/core/test/scott.test.ts`, the shared ScottHost suite against the core |
 | `*.d.mts` | Types for the files above, written for this repo (not part of the vendored set) |
 
-The fonts (Inter, Space Grotesk, JetBrains Mono) are under the SIL Open Font License 1.1.
+The fonts (Barlow, Barlow Condensed, JetBrains Mono) are under the SIL Open Font License 1.1.
